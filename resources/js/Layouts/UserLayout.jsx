@@ -86,13 +86,13 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                 {/* Brand Logo Section */}
                 <div className="flex items-center justify-between px-5 py-5 border-b border-slate-800 bg-slate-950/90">
                     <Link href="/dashboard" className="flex items-center gap-3">
-                        <img 
-                            src="/images/playza_horizontal.png" 
-                            alt="PlayZa Logo" 
+                        <img
+                            src="/images/playza_horizontal.png"
+                            alt="PlayZa Logo"
                             className="h-10 object-contain drop-shadow-md brightness-0 invert"
                         />
                     </Link>
-                    <button 
+                    <button
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="md:hidden p-1 text-slate-400 hover:text-white"
                         aria-label="Close menu"
@@ -118,11 +118,10 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                             <li key={item.name}>
                                                 <Link
                                                     href={item.href}
-                                                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
-                                                        isActive
+                                                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${isActive
                                                             ? 'bg-[#0077CC]/20 text-white shadow-inner ring-1 ring-[#0077CC]/40 border-l-4 border-[#0077CC]'
                                                             : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
-                                                    }`}
+                                                        }`}
                                                     onClick={() => setIsMobileMenuOpen(false)}
                                                 >
                                                     <div className="flex items-center gap-3">
@@ -177,13 +176,13 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
 
             {/* Main Workspace Area */}
             <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-y-auto">
-                
+
                 {/* Header */}
                 <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
                     {/* Header Left: Search Bar / Mobile Toggle */}
                     <div className="flex items-center gap-4 flex-1">
-                        <button 
-                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+                        <button
+                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                             className="md:hidden p-2 text-slate-500 hover:text-slate-900 rounded-lg"
                             aria-label="Open Navigation Menu"
                         >
@@ -191,17 +190,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
-                        
-                        <div className="relative max-w-xs w-full hidden sm:block">
-                            <input
-                                type="text"
-                                placeholder="Search facilities, bookings..."
-                                className="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:bg-white focus:border-[#0077CC] focus:ring-1 focus:ring-[#0077CC] focus:outline-none transition-all"
-                            />
-                            <svg className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
+
                     </div>
 
                     {/* Header Right: Notifications & User Profile Dropdowns */}
@@ -236,8 +225,8 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                                     Mark all read
                                                 </button>
                                             )}
-                                            <Link 
-                                                href="/notifications" 
+                                            <Link
+                                                href="/notifications"
                                                 onClick={() => setIsNotificationOpen(false)}
                                                 className="text-[10px] text-[#0077CC] hover:underline font-bold"
                                             >
@@ -247,8 +236,8 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                     </div>
                                     <div className="p-2 text-center text-xs text-slate-500">
                                         {unreadCount > 0 ? (
-                                            <Link 
-                                                href="/notifications" 
+                                            <Link
+                                                href="/notifications"
                                                 onClick={() => setIsNotificationOpen(false)}
                                                 className="block py-2 text-[#0077CC] font-bold hover:underline"
                                             >
