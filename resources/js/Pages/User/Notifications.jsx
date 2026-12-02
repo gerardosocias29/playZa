@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
+import { formatDateTime } from '@/utils/dateTime';
 
 export default function Notifications({ notifications = [] }) {
     const [filter, setFilter] = useState('all');
@@ -95,8 +96,8 @@ export default function Notifications({ notifications = [] }) {
                                                 <p className={`text-xs sm:text-sm leading-relaxed ${isUnread ? 'text-slate-900 font-bold' : 'text-slate-700 font-medium'}`}>
                                                     {notif.message}
                                                 </p>
-                                                <span className="text-[10px] text-slate-400 font-mono block">
-                                                    {notif.created_at ? new Date(notif.created_at).toLocaleString() : 'Just now'}
+                                                <span className="text-[10px] text-slate-400 font-medium block">
+                                                    {formatDateTime(notif.created_at, 'Just now')}
                                                 </span>
                                             </div>
                                         </div>

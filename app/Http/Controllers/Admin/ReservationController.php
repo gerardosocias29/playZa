@@ -15,7 +15,12 @@ class ReservationController extends Controller
     public function index(): Response
     {
         $reservations = Reservation::with(['user', 'facility'])
-            ->latest()
+            ->leftJoin('facilities', 'reservations.facility_id', '=', 'facilities.id')
+            ->select('reservations.*')
+            ->orderBy('facilities.name', 'asc')
+            ->orderBy('reservations.reservation_date', 'desc')
+            ->orderBy('reservations.start_time', 'desc')
+            ->orderBy('reservations.created_at', 'desc')
             ->get();
         $facilities = \App\Models\Facility::where('active', true)->get();
         $schedules = \App\Models\Schedule::where('status', '!=', 'available')->get();

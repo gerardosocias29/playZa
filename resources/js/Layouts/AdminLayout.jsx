@@ -55,7 +55,7 @@ export default function AdminLayout({ children, title }) {
             setSeenAlertIds(newSeen);
             try {
                 sessionStorage.setItem('playza_admin_seen_alerts', JSON.stringify(newSeen));
-            } catch (e) {}
+            } catch (e) { }
         }
     };
 
@@ -92,19 +92,19 @@ export default function AdminLayout({ children, title }) {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col md:flex-row font-sans">
-            
+
             {/* Sidebar */}
             <aside className={`w-full md:w-72 bg-slate-950 text-slate-300 flex flex-col fixed md:sticky top-0 h-[calc(100vh-65px)] md:h-screen z-40 transition-transform duration-300 md:translate-x-0 border-r border-slate-800 shadow-2xl ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
                 {/* Brand Logo Section */}
                 <div className="flex items-center justify-between px-5 py-5 border-b border-slate-800 bg-slate-950/90">
                     <Link href="/admin/dashboard" className="flex items-center gap-3">
-                        <img 
-                            src="/images/playza_horizontal.png" 
-                            alt="PlayZa Logo" 
+                        <img
+                            src="/images/playza_horizontal.png"
+                            alt="PlayZa Logo"
                             className="h-10 object-contain drop-shadow-md brightness-0 invert"
                         />
                     </Link>
-                    <button 
+                    <button
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="md:hidden p-1 hover:text-white"
                     >
@@ -129,11 +129,10 @@ export default function AdminLayout({ children, title }) {
                                             <li key={item.name}>
                                                 <Link
                                                     href={item.href}
-                                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
-                                                        isActive
-                                                            ? 'bg-indigo-500/15 text-white shadow-inner ring-1 ring-indigo-400/40 border-l-4 border-indigo-400'
-                                                            : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
-                                                    }`}
+                                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${isActive
+                                                        ? 'bg-indigo-500/15 text-white shadow-inner ring-1 ring-indigo-400/40 border-l-4 border-indigo-400'
+                                                        : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                                                        }`}
                                                     onClick={() => setIsMobileMenuOpen(false)}
                                                 >
                                                     <svg className={`h-5 w-5 ${isActive ? 'text-indigo-300' : 'text-slate-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -166,41 +165,24 @@ export default function AdminLayout({ children, title }) {
 
             {/* Main Layout Area */}
             <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-y-auto">
-                
+
                 {/* Header (TailAdmin Styled with Search, Notifications and Profile Dropdowns) */}
                 <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
                     {/* Header Left: Search Bar Mockup */}
                     <div className="flex items-center gap-4 flex-1">
-                        <button 
-                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+                        <button
+                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                             className="md:hidden p-2 text-slate-500 hover:text-slate-900 rounded-lg"
                         >
                             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
-                        
-                        <div className="relative max-w-xs w-full hidden sm:block">
-                            <input
-                                type="text"
-                                placeholder="Type to search..."
-                                className="w-full pl-9 pr-4 py-1.5 bg-transparent border-0 text-slate-800 text-sm placeholder-slate-405 focus:ring-0 focus:outline-none"
-                            />
-                            <svg className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
+
                     </div>
 
                     {/* Header Right: Controls & Menus */}
                     <div className="flex items-center gap-4">
-                        {/* Light/Dark Toggle Placeholder */}
-                        <div className="p-2 text-slate-400 hover:text-slate-650 cursor-pointer hidden sm:block" title="Theme Switcher">
-                            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
-                            </svg>
-                        </div>
-
                         {/* Notification Bell Dropdown */}
                         <div className="relative" ref={notificationRef}>
                             <button
@@ -231,8 +213,8 @@ export default function AdminLayout({ children, title }) {
                                     <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
                                         {recentAlerts.length > 0 ? (
                                             recentAlerts.map(alert => (
-                                                <Link 
-                                                    key={alert.id} 
+                                                <Link
+                                                    key={alert.id}
                                                     href="/admin/reservations"
                                                     onClick={() => setIsNotificationOpen(false)}
                                                     className="block px-4 py-3 hover:bg-slate-50 text-left transition-colors"

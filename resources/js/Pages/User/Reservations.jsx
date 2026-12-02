@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reservations({ reservations = [], facilities = [], blockedSchedules = [] }) {
     const [tab, setTab] = useState('all');
@@ -199,8 +200,8 @@ export default function Reservations({ reservations = [], facilities = [], block
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                         <span>
-                                                            {res.reservation_date}
-                                                            {res.end_date && res.end_date !== res.reservation_date && ` to ${res.end_date}`}
+                                                            {formatDate(res.reservation_date)}
+                                                            {res.end_date && res.end_date !== res.reservation_date && ` to ${formatDate(res.end_date)}`}
                                                         </span>
                                                     </p>
                                                 </div>
@@ -212,7 +213,7 @@ export default function Reservations({ reservations = [], facilities = [], block
                                             <div className="text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-2 font-medium">
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-slate-500 font-semibold">Time Window:</span>
-                                                    <span className="font-bold text-[#0b1c30]">{res.start_time} - {res.end_time}</span>
+                                                    <span className="font-bold text-[#0b1c30]">{formatTimeRange(res.start_time, res.end_time)}</span>
                                                 </div>
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-slate-500 font-semibold">Duration:</span>

@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
 
-export default function PublicLayout({ children, title, activeSection = '' }) {
+export default function PublicLayout({ children, title, activeSection = '', fullBleedHero = false }) {
     const { auth } = usePage().props;
     const user = auth?.user ?? null;
 
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const isDarkHeader = fullBleedHero && !isScrolled;
 
     useEffect(() => {
         const handleScroll = () => {
@@ -63,7 +64,9 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                         <img
                             src="/images/playza_horizontal.png"
                             alt="PlayZa Logo"
-                            className="h-10 object-contain transition-transform group-hover:scale-[1.02]"
+                            className={`h-10 object-contain transition-all group-hover:scale-[1.02] ${
+                                isDarkHeader ? 'brightness-0 invert drop-shadow-md' : ''
+                            }`}
                         />
                     </Link>
 
@@ -74,13 +77,13 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                             onClick={() => handleSectionClick('home')}
                             className={`relative text-sm font-extrabold transition-all duration-200 py-1 ${
                                 isHomeActive
-                                    ? 'text-[#0077CC]'
-                                    : 'text-slate-600 hover:text-[#0b1c30]'
+                                    ? isDarkHeader ? 'text-[#add911]' : 'text-[#0077CC]'
+                                    : isDarkHeader ? 'text-white/90 hover:text-white' : 'text-slate-600 hover:text-[#0b1c30]'
                             }`}
                         >
                             Home
                             {isHomeActive && (
-                                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0077CC] rounded-full transition-all"></span>
+                                <span className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full transition-all ${isDarkHeader ? 'bg-[#add911]' : 'bg-[#0077CC]'}`}></span>
                             )}
                         </button>
 
@@ -89,13 +92,13 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                             onClick={() => handleSectionClick('facilities')}
                             className={`relative text-sm font-extrabold transition-all duration-200 py-1 ${
                                 isFacilitiesActive
-                                    ? 'text-[#0077CC]'
-                                    : 'text-slate-600 hover:text-[#0b1c30]'
+                                    ? isDarkHeader ? 'text-[#add911]' : 'text-[#0077CC]'
+                                    : isDarkHeader ? 'text-white/90 hover:text-white' : 'text-slate-600 hover:text-[#0b1c30]'
                             }`}
                         >
                             Facilities
                             {isFacilitiesActive && (
-                                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0077CC] rounded-full transition-all"></span>
+                                <span className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full transition-all ${isDarkHeader ? 'bg-[#add911]' : 'bg-[#0077CC]'}`}></span>
                             )}
                         </button>
 
@@ -104,13 +107,13 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                             onClick={() => handleSectionClick('about')}
                             className={`relative text-sm font-extrabold transition-all duration-200 py-1 ${
                                 isAboutActive
-                                    ? 'text-[#0077CC]'
-                                    : 'text-slate-600 hover:text-[#0b1c30]'
+                                    ? isDarkHeader ? 'text-[#add911]' : 'text-[#0077CC]'
+                                    : isDarkHeader ? 'text-white/90 hover:text-white' : 'text-slate-600 hover:text-[#0b1c30]'
                             }`}
                         >
                             About
                             {isAboutActive && (
-                                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0077CC] rounded-full transition-all"></span>
+                                <span className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full transition-all ${isDarkHeader ? 'bg-[#add911]' : 'bg-[#0077CC]'}`}></span>
                             )}
                         </button>
                     </nav>
@@ -120,7 +123,11 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                         {user ? (
                             <Link
                                 href={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'}
-                                className="px-5 py-2.5 bg-[#0b1c30] hover:bg-[#132c4a] text-white font-extrabold rounded-xl text-xs transition-all shadow-md active:scale-95 flex items-center gap-2"
+                                className={`px-5 py-2.5 text-white font-extrabold rounded-xl text-xs transition-all shadow-md active:scale-95 flex items-center gap-2 ${
+                                    isDarkHeader
+                                        ? 'bg-[#0077CC] hover:bg-[#0063aa]'
+                                        : 'bg-[#0b1c30] hover:bg-[#132c4a]'
+                                }`}
                             >
                                 Go to Workspace <span className="text-[#add911]">→</span>
                             </Link>
@@ -128,13 +135,21 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                             <div className="flex items-center gap-3">
                                 <Link
                                     href="/login"
-                                    className="px-5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-[#0b1c30] font-bold rounded-xl text-xs transition-colors shadow-xs"
+                                    className={`px-5 py-2.5 font-bold rounded-xl text-xs transition-colors shadow-xs ${
+                                        isDarkHeader
+                                            ? 'bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white'
+                                            : 'bg-white hover:bg-slate-50 border border-slate-200 text-[#0b1c30]'
+                                    }`}
                                 >
                                     Log In
                                 </Link>
                                 <Link
                                     href="/register"
-                                    className="px-5 py-2.5 bg-[#0b1c30] hover:bg-[#132c4a] text-white font-extrabold rounded-xl text-xs transition-all shadow-md active:scale-95 flex items-center gap-1.5"
+                                    className={`px-5 py-2.5 text-white font-extrabold rounded-xl text-xs transition-all shadow-md active:scale-95 flex items-center gap-1.5 ${
+                                        isDarkHeader
+                                            ? 'bg-[#0077CC] hover:bg-[#0063aa]'
+                                            : 'bg-[#0b1c30] hover:bg-[#132c4a]'
+                                    }`}
                                 >
                                     Register <span className="text-[#add911]">→</span>
                                 </Link>
@@ -147,7 +162,9 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
                         <button
                             type="button"
                             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                            className="p-2 text-slate-700 hover:text-[#0b1c30] focus:outline-none"
+                            className={`p-2 focus:outline-none transition-colors ${
+                                isDarkHeader ? 'text-white hover:text-[#add911]' : 'text-slate-700 hover:text-[#0b1c30]'
+                            }`}
                             aria-label="Toggle navigation menu"
                         >
                             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -217,7 +234,7 @@ export default function PublicLayout({ children, title, activeSection = '' }) {
             </header>
 
             {/* Main Content Area */}
-            <main className="flex-1 pt-28 pb-16 px-6 max-w-7xl w-full mx-auto relative z-10">
+            <main className={fullBleedHero ? 'flex-1 w-full relative z-10' : 'flex-1 pt-28 pb-16 px-6 max-w-7xl w-full mx-auto relative z-10'}>
                 {children}
             </main>
 

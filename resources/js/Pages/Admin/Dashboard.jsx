@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { formatDate } from '@/utils/dateTime';
 
 export default function Dashboard({ 
     stats = {}, 
@@ -25,8 +26,10 @@ export default function Dashboard({
         router.patch(route('admin.users.reject', id));
     };
 
-    // Calculate max value for trend bar height scaling
-    const maxTrendValue = Math.max(...reservationTrends.map(t => t.count), 5);
+    // Calculate Y-axis scale (0-100 in steps of 10, scaling up if counts exceed 100)
+    const rawMaxTrend = Math.max(...reservationTrends.map(t => t.count), 0);
+    const yAxisMax = rawMaxTrend <= 100 ? 100 : Math.ceil(rawMaxTrend / 100) * 100;
+    const yAxisTicks = Array.from({ length: 11 }, (_, i) => yAxisMax - i * (yAxisMax / 10));
 
     // Calculate total utilization count
     const totalUtilization = facilityUtilization.reduce((sum, f) => sum + f.count, 0) || 1;
@@ -65,24 +68,74 @@ export default function Dashboard({
                         </span>
                     </div>
 
-                    <div className="h-48 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-slate-200">
-                        {reservationTrends.map((item) => {
-                            const barHeightPercent = Math.max((item.count / maxTrendValue) * 100, 8);
-                            return (
-                                <div key={item.month} className="flex-1 flex flex-col items-center h-full justify-end group">
-                                    <div className="text-[10px] font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity mb-1">
-                                        {item.count}
-                                    </div>
-                                    <div 
-                                        className="w-full max-w-[28px] bg-[#0b1c30] group-hover:bg-[#0077CC] transition-all rounded-t-md relative"
-                                        style={{ height: `${barHeightPercent}%` }}
+                    <div className="pt-3 pb-1">
+                        <div className="flex">
+                            {/* Y-Axis Labels & Tick Marks */}
+                            <div className="relative w-10 h-64 shrink-0 select-none">
+                                {yAxisTicks.map((tick) => (
+                                    <div
+                                        key={tick}
+                                        className="absolute right-0 flex items-center translate-y-1/2"
+                                        style={{ bottom: `${(tick / yAxisMax) * 100}%` }}
                                     >
-                                        <div className="absolute top-0 left-0 right-0 h-1 bg-[#add911] rounded-t-md"></div>
+                                        <span className="text-[10px] font-bold text-slate-500 pr-2 leading-none">
+                                            {tick}
+                                        </span>
+                                        <span className="w-2 h-[1.5px] bg-[#0b1c30] translate-x-[5px] z-20" />
                                     </div>
-                                    <span className="text-[10px] font-extrabold text-slate-500 mt-2">{item.month}</span>
+                                ))}
+                            </div>
+
+                            {/* Plot Area & X-Axis */}
+                            <div className="flex-1 flex flex-col min-w-0">
+                                <div className="relative h-64 border-l-2 border-b-2 border-[#0b1c30]">
+                                    {/* Subtle Horizontal Gridlines */}
+                                    {yAxisTicks.filter((t) => t > 0).map((tick) => (
+                                        <div
+                                            key={tick}
+                                            className="absolute left-0 right-0 border-t border-dashed border-slate-200/80 pointer-events-none"
+                                            style={{ bottom: `${(tick / yAxisMax) * 100}%` }}
+                                        />
+                                    ))}
+
+                                    {/* Bars */}
+                                    <div className="relative z-10 h-full flex items-end justify-between gap-2 px-3">
+                                        {reservationTrends.map((item) => {
+                                            const barHeightPercent = Math.min((item.count / yAxisMax) * 100, 100);
+                                            return (
+                                                <div
+                                                    key={item.month}
+                                                    className="flex-1 h-full flex flex-col justify-end items-center group relative"
+                                                >
+                                                    <div className="text-[10px] font-bold text-[#0b1c30] bg-white/90 px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity mb-1 pointer-events-none">
+                                                        {item.count}
+                                                    </div>
+                                                    <div
+                                                        className="w-full max-w-[28px] bg-[#0b1c30] group-hover:bg-[#0077CC] transition-all rounded-t-sm"
+                                                        style={{
+                                                            height: `${barHeightPercent}%`,
+                                                            minHeight: item.count > 0 ? '3px' : '0px',
+                                                        }}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            );
-                        })}
+
+                                {/* X-Axis Month Labels */}
+                                <div className="flex justify-between gap-2 px-3 mt-2">
+                                    {reservationTrends.map((item) => (
+                                        <span
+                                            key={item.month}
+                                            className="flex-1 text-center text-[10px] font-extrabold text-slate-600"
+                                        >
+                                            {item.month}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -184,7 +237,7 @@ export default function Dashboard({
                                     <div>
                                         <div className="font-bold text-[#0b1c30] text-xs">{res.facility?.name || 'Facility'}</div>
                                         <div className="text-[11px] text-slate-500 font-medium">
-                                            {res.user?.name || 'User'} • {res.reservation_date}
+                                            {res.user?.name || 'User'} • {formatDate(res.reservation_date)}
                                         </div>
                                     </div>
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-700 shadow-2xs">

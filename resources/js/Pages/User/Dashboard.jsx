@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Dashboard({
     facilities = [],
@@ -187,14 +188,14 @@ export default function Dashboard({
                                                 <div className="font-bold text-slate-900">{res.facility?.name || 'Facility'}</div>
                                                 <div className="text-[10px] text-slate-400">{res.event_type || 'Court Practice'}</div>
                                             </td>
-                                            <td className="py-3.5 px-2 text-slate-700 whitespace-nowrap">
-                                                {res.reservation_date}
+                                            <td className="py-3.5 px-2 text-slate-700 whitespace-nowrap font-medium">
+                                                {formatDate(res.reservation_date)}
                                                 {res.end_date && res.end_date !== res.reservation_date && (
-                                                    <span className="block text-[10px] text-slate-400">to {res.end_date}</span>
+                                                    <span className="block text-[10px] text-slate-400">to {formatDate(res.end_date)}</span>
                                                 )}
                                             </td>
                                             <td className="py-3.5 px-2 text-slate-700 whitespace-nowrap">
-                                                <span className="font-semibold">{res.start_time} - {res.end_time}</span>
+                                                <span className="font-semibold">{formatTimeRange(res.start_time, res.end_time)}</span>
                                                 <span className="text-[10px] text-slate-400 block">({res.duration_hours || 1} hrs)</span>
                                             </td>
                                             <td className="py-3.5 px-2 whitespace-nowrap">
@@ -292,7 +293,7 @@ export default function Dashboard({
                                     <div key={n.id} className={`p-3 rounded-xl border text-xs ${n.is_read ? 'bg-slate-50 border-slate-100 text-slate-600' : 'bg-blue-50/60 border-blue-200 text-slate-900 font-semibold'}`}>
                                         <p className="line-clamp-2">{n.message}</p>
                                         <span className="text-[10px] text-slate-400 block mt-1">
-                                            {new Date(n.created_at).toLocaleDateString()}
+                                            {formatDate(n.created_at)}
                                         </span>
                                     </div>
                                 ))}

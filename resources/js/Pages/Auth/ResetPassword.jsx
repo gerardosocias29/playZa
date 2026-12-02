@@ -137,7 +137,7 @@ export default function ResetPassword({ token, email }) {
                         <p className="text-xs text-slate-600">
                             Back to{' '}
                             <Link href="/login" className="font-extrabold text-[#0077CC] hover:underline transition-colors">
-                                Sign In
+                                Login
                             </Link>
                         </p>
                     </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reports({ 
     stats = {}, 
@@ -121,11 +122,11 @@ export default function Reports({
                                                     <tr key={res.id} className="hover:bg-slate-50/80">
                                                         <td className="py-3 px-4 font-bold text-[#0b1c30]">{res.user?.name || 'N/A'}</td>
                                                         <td className="py-3 px-4 font-semibold">{res.facility?.name || 'N/A'}</td>
-                                                        <td className="py-3 px-4 font-mono text-slate-600">
-                                                            {res.reservation_date}
-                                                            {res.end_date && res.end_date !== res.reservation_date && ` → ${res.end_date}`}
+                                                        <td className="py-3 px-4 font-semibold text-slate-700">
+                                                            {formatDate(res.reservation_date)}
+                                                            {res.end_date && res.end_date !== res.reservation_date && ` → ${formatDate(res.end_date)}`}
                                                         </td>
-                                                        <td className="py-3 px-4 font-mono text-slate-600">{res.start_time} - {res.end_time}</td>
+                                                        <td className="py-3 px-4 text-slate-600 font-medium">{formatTimeRange(res.start_time, res.end_time)}</td>
                                                         <td className="py-3 px-4">
                                                             <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-800">
                                                                 {res.status}
@@ -165,8 +166,8 @@ export default function Reports({
                                                                 {u.status}
                                                             </span>
                                                         </td>
-                                                        <td className="py-3 px-4 font-mono text-slate-600">
-                                                            {u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A'}
+                                                        <td className="py-3 px-4 text-slate-600 font-medium">
+                                                            {formatDate(u.created_at, 'N/A')}
                                                         </td>
                                                     </tr>
                                                 ))
@@ -229,8 +230,8 @@ export default function Reports({
                                                 schedulesList.map((s) => (
                                                     <tr key={s.id} className="hover:bg-slate-50/80">
                                                         <td className="py-3 px-4 font-bold text-[#0b1c30]">{s.facility?.name || 'N/A'}</td>
-                                                        <td className="py-3 px-4 font-mono text-slate-600">{s.date}</td>
-                                                        <td className="py-3 px-4 font-mono text-slate-600">{s.start_time} - {s.end_time}</td>
+                                                        <td className="py-3 px-4 font-semibold text-slate-700">{formatDate(s.date)}</td>
+                                                        <td className="py-3 px-4 text-slate-600 font-medium">{formatTimeRange(s.start_time, s.end_time)}</td>
                                                         <td className="py-3 px-4">
                                                             <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 capitalize">
                                                                 {s.status}

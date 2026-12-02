@@ -94,7 +94,7 @@ export default function ForgotPassword({ status }) {
                         <p className="text-xs text-slate-600">
                             Remembered your password?{' '}
                             <Link href="/login" className="font-extrabold text-[#0077CC] hover:underline transition-colors">
-                                Back to Sign In
+                                Back to Login
                             </Link>
                         </p>
                     </div>

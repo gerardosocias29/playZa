@@ -30,7 +30,7 @@ export default function Login({ status }) {
             <div className="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] rounded-full bg-[#add911]/15 blur-[120px] pointer-events-none animate-pulse-glow"></div>
             <div className="absolute bottom-1/4 right-1/3 translate-x-1/2 translate-y-1/2 w-[450px] h-[450px] rounded-full bg-[#0077CC]/10 blur-[120px] pointer-events-none animate-pulse-glow"></div>
 
-            <Head title="Sign In - PlayZa" />
+            <Head title="Login - PlayZa" />
 
             <div className="sm:mx-auto sm:w-full sm:max-w-md z-10 text-center">
                 <Link href="/" className="inline-block hover:opacity-90 transition-opacity">
@@ -44,7 +44,7 @@ export default function Login({ status }) {
                     Welcome back
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                    Sign in to manage & book Getafe sports facilities
+                    Login to manage & book Getafe sports facilities
                 </p>
             </div>
 
@@ -149,7 +149,7 @@ export default function Login({ status }) {
                                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                                 ) : (
                                     <span className="flex items-center gap-2">
-                                        Sign In <span className="text-[#add911]">→</span>
+                                        Login <span className="text-[#add911]">→</span>
                                     </span>
                                 )}
                             </button>

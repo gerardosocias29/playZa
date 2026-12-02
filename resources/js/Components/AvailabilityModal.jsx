@@ -502,7 +502,7 @@ export default function AvailabilityModal({
                     {!currentUser && (
                         <div className="lg:hidden px-3 pt-3 pb-2 bg-slate-50 border-b border-slate-200">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Next step</p>
-                            <p className="text-xs font-bold text-slate-700">Choose a date and time, then sign in to confirm.</p>
+                            <p className="text-xs font-bold text-slate-700">Choose a date and time, then login to confirm.</p>
                         </div>
                     )}
 
@@ -962,7 +962,7 @@ export default function AvailabilityModal({
                             onClick={handleSignInToBook}
                             className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-sm font-extrabold shadow-md transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
                         >
-                            Sign in to book <span className="text-[#add911]">→</span>
+                            Login to book <span className="text-[#add911]">→</span>
                         </button>
                     )}
                 </footer>

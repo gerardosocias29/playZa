@@ -52,46 +52,53 @@ export default function Welcome({ facilities: serverFacilities = [], reservation
     };
 
     return (
-        <PublicLayout title="Welcome to PlayZa - Getafe Sports Reservations" activeSection={activeSection}>
+        <PublicLayout title="Welcome to PlayZa - Getafe Sports Reservations" activeSection={activeSection} fullBleedHero={true}>
             <Head title="Welcome to PlayZa - Getafe Sports Reservations" />
 
-            <div className="space-y-24">
-                {/* SECTION 1: HERO (#home) */}
+            <div>
+                {/* SECTION 1: FULL-SCREEN HERO (#home) */}
                 <section
                     id="home"
-                    className="flex flex-col items-center justify-center text-center max-w-4xl mx-auto pt-8 pb-12 scroll-mt-28"
+                    className="relative w-full min-h-screen bg-cover bg-center flex flex-col items-center justify-center text-center px-6 pt-28 pb-16"
+                    style={{ backgroundImage: "url('/images/hero-getafe-hall.jpg')" }}
                 >
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-[#0077CC] text-xs font-bold mb-6 shadow-sm">
-                        <span className="h-2 w-2 rounded-full bg-[#add911] animate-pulse"></span>
-                        Getafe Municipal Sports & Event Facility System
-                    </div>
-                    <h1 className="text-4xl md:text-6xl font-title font-black tracking-tight text-[#0b1c30] mb-6 leading-tight">
-                        Book Getafe Sports Facilities <span className="text-[#0077CC]">Effortlessly</span>
-                    </h1>
-                    <p className="text-base md:text-lg text-slate-600 max-w-2xl mb-10 leading-relaxed font-medium">
-                        Check real-time facility availability, inspect 24-hour schedules, and reserve sports courts and municipal grounds across Getafe.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center w-full max-w-xs sm:max-w-none">
-                        <button
-                            onClick={() => handleOpenAvailabilityModal(displayFacilities[0])}
-                            className="w-full sm:w-auto px-5 sm:px-8 py-3.5 sm:py-4 bg-[#0b1c30] hover:bg-[#132c4a] text-white font-extrabold rounded-xl shadow-lg transition-all duration-200 text-sm hover-scale text-center flex items-center justify-center gap-2 active:scale-95"
-                        >
-                            Check Availability <span className="text-[#add911]">→</span>
-                        </button>
-                        <a
-                            href="#facilities"
-                            onClick={(e) => scrollToSection(e, 'facilities')}
-                            className="w-full sm:w-auto px-5 sm:px-8 py-3.5 sm:py-4 bg-white hover:bg-slate-50 border border-slate-200 text-[#0b1c30] font-bold rounded-xl transition-colors duration-200 text-sm text-center shadow-sm"
-                        >
-                            Browse Facilities
-                        </a>
+                    {/* Dark Gradient Overlay for Text Readability */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#0b1c30]/75 via-[#0b1c30]/60 to-[#0b1c30]/85 pointer-events-none" />
+
+                    <div className="relative z-10 flex flex-col items-center max-w-4xl mx-auto">
+                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-bold mb-6 shadow-sm">
+                            <span className="h-2 w-2 rounded-full bg-[#add911] animate-pulse"></span>
+                            Getafe Municipal Sports & Event Facility System
+                        </div>
+                        <h1 className="text-4xl md:text-6xl font-title font-black tracking-tight text-white mb-6 leading-tight drop-shadow-sm">
+                            Book Getafe Sports Facilities <span className="text-[#add911]">Effortlessly</span>
+                        </h1>
+                        <p className="text-base md:text-lg text-slate-100/95 max-w-2xl mb-10 leading-relaxed font-medium drop-shadow-xs">
+                            Check real-time facility availability, inspect 24-hour schedules, and reserve sports courts and municipal grounds across Getafe.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center w-full max-w-xs sm:max-w-none">
+                            <button
+                                onClick={() => handleOpenAvailabilityModal(displayFacilities[0])}
+                                className="w-full sm:w-auto px-5 sm:px-8 py-3.5 sm:py-4 bg-[#0077CC] hover:bg-[#0063aa] text-white font-extrabold rounded-xl shadow-lg transition-all duration-200 text-sm hover-scale text-center flex items-center justify-center gap-2 active:scale-95"
+                            >
+                                Check Availability <span className="text-[#add911]">→</span>
+                            </button>
+                            <a
+                                href="#facilities"
+                                onClick={(e) => scrollToSection(e, 'facilities')}
+                                className="w-full sm:w-auto px-5 sm:px-8 py-3.5 sm:py-4 bg-white/95 hover:bg-white border border-white/30 text-[#0b1c30] font-bold rounded-xl transition-colors duration-200 text-sm text-center shadow-md"
+                            >
+                                Browse Facilities
+                            </a>
+                        </div>
                     </div>
                 </section>
 
+                <div className="max-w-7xl w-full mx-auto px-6 py-20 space-y-24">
                 {/* SECTION 2: FACILITIES (#facilities) */}
                 <section
                     id="facilities"
-                    className="max-w-7xl w-full mx-auto pt-16 pb-12 border-t border-slate-200/80 scroll-mt-28"
+                    className="w-full pt-4 pb-12 scroll-mt-28"
                 >
                     <div className="text-center max-w-2xl mx-auto mb-14">
                         <h2 className="text-3xl sm:text-4xl font-title font-black text-[#0b1c30] mb-3">
@@ -231,6 +238,7 @@ export default function Welcome({ facilities: serverFacilities = [], reservation
                         </button>
                     </div>
                 </section>
+                </div>
             </div>
 
             <AvailabilityModal

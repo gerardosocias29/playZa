@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FacilityCarousel from '@/Components/FacilityCarousel';
@@ -293,14 +294,22 @@ export default function Facilities({ facilities = [] }) {
             </div>
 
             {/* Modal Form */}
-            {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between border-b pb-4">
-                            <h3 className="text-lg font-bold text-slate-900">
+            {isFormOpen && createPortal(
+                <div
+                    onClick={(e) => e.target === e.currentTarget && setIsFormOpen(false)}
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+                >
+                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                            <h3 className="text-lg font-title font-black text-[#0b1c30]">
                                 {editId ? 'Edit Facility' : 'Create New Facility'}
                             </h3>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-slate-600">
+                            <button
+                                type="button"
+                                onClick={() => setIsFormOpen(false)}
+                                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                                aria-label="Close modal"
+                            >
                                 ✕
                             </button>
                         </div>
@@ -598,7 +607,7 @@ export default function Facilities({ facilities = [] }) {
                                 )}
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4 border-t">
+                            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                                 <button
                                     type="button"
                                     onClick={() => setIsFormOpen(false)}
@@ -615,7 +624,8 @@ export default function Facilities({ facilities = [] }) {
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </AdminLayout>
     );
