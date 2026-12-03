@@ -150,8 +150,25 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $type = ucfirst($request->query('type', 'reservations'));
-        $dateStr = date('F j, Y g:i A');
+        $rawType = strtolower($request->query('type', 'reservations'));
+        $type = ucfirst($rawType);
+        $dateStr = date('M j, Y g:i A');
+
+        $formatDate = static function (?string $value): string {
+            if (!$value) {
+                return 'N/A';
+            }
+            $ts = strtotime($value);
+            return $ts ? date('M j, Y', $ts) : $value;
+        };
+
+        $formatTime = static function (?string $value): string {
+            if (!$value) {
+                return '';
+            }
+            $ts = strtotime($value);
+            return $ts ? date('g:i A', $ts) : $value;
+        };
 
         $reservations = Reservation::with(['user', 'facility'])->latest()->get();
         $users = User::where('role', 'user')->latest()->get();
@@ -165,66 +182,89 @@ class ReportController extends Controller
             <meta charset='utf-8'>
             <title>PlayZa System Report - {$type}</title>
             <style>
-                body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: #0b1c30; margin: 30px; }
-                .header { text-align: center; border-b: 2px solid #0b1c30; padding-bottom: 15px; margin-bottom: 20px; }
-                .title { font-size: 24px; font-weight: bold; color: #0b1c30; margin: 0; }
-                .subtitle { font-size: 12px; color: #0077CC; font-weight: bold; margin-top: 5px; }
-                .meta { font-size: 10px; color: #64748b; margin-top: 5px; }
-                table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-                th { background: #0b1c30; color: #ffffff; text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; }
-                td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
+                body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 11px; color: #0b1c30; margin: 24px; }
+                .header { text-align: center; border-bottom: 2px solid #0b1c30; padding-bottom: 14px; margin-bottom: 18px; }
+                .title { font-size: 20px; font-weight: bold; color: #0b1c30; margin: 0; }
+                .subtitle { font-size: 12px; color: #0077CC; font-weight: bold; margin-top: 4px; }
+                .meta { font-size: 10px; color: #64748b; margin-top: 4px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+                th { background: #0b1c30; color: #ffffff; text-align: left; padding: 7px 9px; font-size: 10px; text-transform: uppercase; }
+                td { padding: 7px 9px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
                 tr:nth-child(even) { background: #f8fafc; }
-                .badge { padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: bold; display: inline-block; }
+                .badge { padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: bold; display: inline-block; text-transform: capitalize; }
                 .badge-approved { background: #dcfce7; color: #166534; }
                 .badge-pending { background: #fef3c7; color: #92400e; }
                 .badge-cancelled { background: #ffe4e6; color: #9f1239; }
-                .footer { margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 10px; text-align: center; font-size: 10px; color: #94a3b8; }
+                .footer { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 10px; text-align: center; font-size: 9px; color: #94a3b8; }
             </style>
         </head>
-        <body onload='window.print()'>
+        <body>
             <div class='header'>
                 <div class='title'>PlayZa Sports System Report</div>
                 <div class='subtitle'>Official Report: {$type} Activity Metrics</div>
-                <div class='meta'>Generated on {$dateStr} • Getafe Municipal Sports Network</div>
+                <div class='meta'>Generated on {$dateStr} &bull; Getafe Municipal Sports Network</div>
             </div>
 
             <table>
                 <thead>";
 
-        if (strtolower($type) === 'users') {
+        if ($rawType === 'users') {
             $html .= "<tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined Date</th></tr></thead><tbody>";
             foreach ($users as $u) {
-                $html .= "<tr><td>{$u->id}</td><td><b>{$u->name}</b></td><td>{$u->email}</td><td>{$u->role}</td><td><span class='badge badge-approved'>{$u->status}</span></td><td>{$u->created_at->format('Y-m-d')}</td></tr>";
+                $name = e($u->name);
+                $email = e($u->email);
+                $joined = $u->created_at ? $u->created_at->format('M j, Y') : 'N/A';
+                $html .= "<tr><td>{$u->id}</td><td><b>{$name}</b></td><td>{$email}</td><td>{$u->role}</td><td><span class='badge badge-approved'>{$u->status}</span></td><td>{$joined}</td></tr>";
             }
-        } elseif (strtolower($type) === 'facilities') {
+        } elseif ($rawType === 'facilities') {
             $html .= "<tr><th>ID</th><th>Facility Name</th><th>Type</th><th>Category</th><th>Status</th><th>Total Bookings</th></tr></thead><tbody>";
             foreach ($facilities as $f) {
+                $name = e($f->name);
                 $activeStr = $f->active ? 'Active' : 'Disabled';
-                $html .= "<tr><td>{$f->id}</td><td><b>{$f->name}</b></td><td>{$f->type}</td><td>{$f->category}</td><td><span class='badge badge-approved'>{$activeStr}</span></td><td>{$f->reservations_count}</td></tr>";
+                $html .= "<tr><td>{$f->id}</td><td><b>{$name}</b></td><td>{$f->type}</td><td>{$f->category}</td><td><span class='badge badge-approved'>{$activeStr}</span></td><td>{$f->reservations_count}</td></tr>";
             }
-        } elseif (strtolower($type) === 'schedules') {
-            $html .= "<tr><th>ID</th><th>Facility</th><th>Date</th><th>Start Time</th><th>End Time</th><th>Status</th></tr></thead><tbody>";
+        } elseif ($rawType === 'schedules') {
+            $html .= "<tr><th>ID</th><th>Facility</th><th>Date</th><th>Time Slot</th><th>Status</th></tr></thead><tbody>";
             foreach ($schedules as $s) {
-                $facName = $s->facility ? $s->facility->name : 'N/A';
-                $html .= "<tr><td>{$s->id}</td><td><b>{$facName}</b></td><td>{$s->date}</td><td>{$s->start_time}</td><td>{$s->end_time}</td><td>{$s->status}</td></tr>";
+                $facName = e($s->facility ? $s->facility->name : 'N/A');
+                $dateFormatted = $formatDate($s->date);
+                $timeFormatted = $formatTime($s->start_time) . ' - ' . $formatTime($s->end_time);
+                $html .= "<tr><td>{$s->id}</td><td><b>{$facName}</b></td><td>{$dateFormatted}</td><td>{$timeFormatted}</td><td>{$s->status}</td></tr>";
             }
         } else {
-            $html .= "<tr><th>ID</th><th>Facility</th><th>User</th><th>Date & Time</th><th>Event Type</th><th>Status</th></tr></thead><tbody>";
+            $html .= "<tr><th>ID</th><th>Facility</th><th>User</th><th>Date &amp; Time</th><th>Event Type</th><th>Status</th></tr></thead><tbody>";
             foreach ($reservations as $r) {
-                $facName = $r->facility ? $r->facility->name : 'N/A';
-                $userName = $r->user ? $r->user->name : 'N/A';
-                $eventType = $r->event_type ?: ($r->custom_event_name ?: 'Casual Play');
-                $html .= "<tr><td>{$r->id}</td><td><b>{$facName}</b></td><td>{$userName}</td><td>{$r->reservation_date} ({$r->start_time}-{$r->end_time})</td><td>{$eventType}</td><td><span class='badge badge-approved'>{$r->status}</span></td></tr>";
+                $facName = e($r->facility ? $r->facility->name : 'N/A');
+                $userName = e($r->user ? $r->user->name : 'N/A');
+                $eventType = e($r->event_type ?: ($r->custom_event_name ?: 'Casual Play'));
+                $dateFormatted = $formatDate($r->reservation_date);
+                if ($r->end_date && $r->end_date !== $r->reservation_date) {
+                    $dateFormatted .= ' - ' . $formatDate($r->end_date);
+                }
+                $timeFormatted = $formatTime($r->start_time) . ' - ' . $formatTime($r->end_time);
+                $html .= "<tr><td>{$r->id}</td><td><b>{$facName}</b></td><td>{$userName}</td><td>{$dateFormatted} ({$timeFormatted})</td><td>{$eventType}</td><td><span class='badge badge-approved'>{$r->status}</span></td></tr>";
             }
         }
 
         $html .= "
                 </tbody>
             </table>
-            <div class='footer'>PlayZa Getafe Sports Facility Management System • Official PDF Export</div>
+            <div class='footer'>PlayZa Getafe Sports Facility Management System &bull; Official PDF Export</div>
         </body>
         </html>";
 
-        return response($html)->header('Content-Type', 'text/html');
+        $options = new \Dompdf\Options();
+        $options->set('isRemoteEnabled', true);
+        $dompdf = new \Dompdf\Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $fileName = "playza_{$rawType}_report_" . date('Y-m-d_H-i') . '.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ]);
     }
 }

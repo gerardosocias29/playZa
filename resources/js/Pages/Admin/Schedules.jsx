@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Schedules({ facilities = [], schedules = [], reservations = [] }) {
@@ -11,6 +12,8 @@ export default function Schedules({ facilities = [], schedules = [], reservation
     const [isEditWholeDay, setIsEditWholeDay] = useState(false);
     const [facilityFilter, setFacilityFilter] = useState('all');
     const [searchDate, setSearchDate] = useState('');
+    const [deleteTargetId, setDeleteTargetId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Form for creating a new schedule/maintenance block
     const {
@@ -55,9 +58,19 @@ export default function Schedules({ facilities = [], schedules = [], reservation
     };
 
     const handleDeleteSchedule = (id) => {
-        if (confirm('Are you sure you want to remove this schedule slot?')) {
-            router.delete(route('admin.schedules.destroy', id));
-        }
+        setDeleteTargetId(id);
+    };
+
+    const confirmDeleteSchedule = () => {
+        if (!deleteTargetId || isDeleting) return;
+        setIsDeleting(true);
+        router.delete(route('admin.schedules.destroy', deleteTargetId), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setDeleteTargetId(null);
+            },
+        });
     };
 
     const handleOpenEditModal = (sch) => {
@@ -135,13 +148,21 @@ export default function Schedules({ facilities = [], schedules = [], reservation
                                     <option key={fac.id} value={fac.id}>{fac.name}</option>
                                 ))}
                             </select>
-                            <input
-                                type="date"
-                                value={searchDate}
-                                onChange={(e) => setSearchDate(e.target.value)}
-                                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-[#0b1c30]"
-                                placeholder="Filter date..."
-                            />
+                            <label className="relative inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-[#0b1c30] cursor-pointer transition-colors">
+                                <svg className="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span className={searchDate ? 'text-[#0b1c30]' : 'text-slate-500'}>
+                                    {searchDate ? formatDate(searchDate) : 'Filter by Date'}
+                                </span>
+                                <input
+                                    type="date"
+                                    value={searchDate}
+                                    onChange={(e) => setSearchDate(e.target.value)}
+                                    aria-label="Filter by date"
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                />
+                            </label>
                             {searchDate && (
                                 <button
                                     onClick={() => setSearchDate('')}
@@ -496,6 +517,16 @@ export default function Schedules({ facilities = [], schedules = [], reservation
                 </div>,
                 document.body
             )}
+
+            <ConfirmModal
+                isOpen={!!deleteTargetId}
+                title="Remove Schedule Slot"
+                message="Are you sure you want to remove this schedule block?"
+                confirmLabel="Remove Slot"
+                processing={isDeleting}
+                onConfirm={confirmDeleteSchedule}
+                onClose={() => setDeleteTargetId(null)}
+            />
         </AdminLayout>
     );
 }

@@ -27,6 +27,29 @@ Route::get('/privacy-policy', function () {
     return Inertia::render('PrivacyPolicy');
 })->name('privacy.show');
 
+// Fallback static asset routes for split public_html / Laravel public hosting (e.g. cPanel)
+Route::get('/uploads/facilities/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    $path = public_path('uploads/facilities/' . $safeName);
+    if (!file_exists($path)) {
+        abort(404);
+    }
+    return response()->file($path, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('filename', '[A-Za-z0-9._-]+');
+
+Route::get('/images/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    $path = public_path('images/' . $safeName);
+    if (!file_exists($path)) {
+        abort(404);
+    }
+    return response()->file($path, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('filename', '[A-Za-z0-9._-]+');
+
 // Protected Admin Routes
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

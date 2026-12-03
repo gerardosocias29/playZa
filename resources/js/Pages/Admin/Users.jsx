@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate } from '@/utils/dateTime';
 
 export default function Users({ users = [] }) {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
     const [editingUser, setEditingUser] = useState(null);
+    const [deleteTargetId, setDeleteTargetId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const { data, setData, put, processing, errors, reset } = useForm({
         name: '',
@@ -25,9 +28,19 @@ export default function Users({ users = [] }) {
     };
 
     const handleDelete = (id) => {
-        if (confirm('Are you sure you want to delete this user?')) {
-            router.delete(route('admin.users.destroy', id));
-        }
+        setDeleteTargetId(id);
+    };
+
+    const confirmDelete = () => {
+        if (!deleteTargetId || isDeleting) return;
+        setIsDeleting(true);
+        router.delete(route('admin.users.destroy', deleteTargetId), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setDeleteTargetId(null);
+            },
+        });
     };
 
     const handleOpenEditModal = (user) => {
@@ -294,6 +307,16 @@ export default function Users({ users = [] }) {
                 </div>,
                 document.body
             )}
+
+            <ConfirmModal
+                isOpen={!!deleteTargetId}
+                title="Delete User"
+                message="Are you sure you want to permanently delete this user? This action cannot be undone."
+                confirmLabel="Delete User"
+                processing={isDeleting}
+                onConfirm={confirmDelete}
+                onClose={() => setDeleteTargetId(null)}
+            />
         </AdminLayout>
     );
 }

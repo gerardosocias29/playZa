@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FacilityCarousel from '@/Components/FacilityCarousel';
+import ConfirmModal from '@/Components/ConfirmModal';
 
 const DEFAULT_EVENT_OPTIONS = [
     'Graduation',
@@ -22,6 +23,8 @@ export default function Facilities({ facilities = [] }) {
     const [newOptionInput, setNewOptionInput] = useState('');
     const [selectedFiles, setSelectedFiles] = useState([]);
     const [filePreviews, setFilePreviews] = useState([]);
+    const [deleteTargetId, setDeleteTargetId] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const { data, setData, post, put, reset, errors, processing } = useForm({
         name: '',
@@ -77,9 +80,19 @@ export default function Facilities({ facilities = [] }) {
     };
 
     const handleDelete = (id) => {
-        if (confirm('Are you sure you want to delete this facility?')) {
-            router.delete(route('admin.facilities.destroy', id));
-        }
+        setDeleteTargetId(id);
+    };
+
+    const confirmDelete = () => {
+        if (!deleteTargetId || isDeleting) return;
+        setIsDeleting(true);
+        router.delete(route('admin.facilities.destroy', deleteTargetId), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setDeleteTargetId(null);
+            },
+        });
     };
 
     const handleAddEventOption = () => {
@@ -627,6 +640,16 @@ export default function Facilities({ facilities = [] }) {
                 </div>,
                 document.body
             )}
+
+            <ConfirmModal
+                isOpen={!!deleteTargetId}
+                title="Delete Facility"
+                message="Are you sure you want to delete this facility? This action cannot be undone."
+                confirmLabel="Delete Facility"
+                processing={isDeleting}
+                onConfirm={confirmDelete}
+                onClose={() => setDeleteTargetId(null)}
+            />
         </AdminLayout>
     );
 }

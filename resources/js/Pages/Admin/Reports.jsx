@@ -17,7 +17,7 @@ export default function Reports({
     };
 
     const exportToPDF = (type) => {
-        window.open(`/admin/reports/export-pdf?type=${type}`, '_blank');
+        window.location.href = `/admin/reports/export-pdf?type=${type}`;
     };
 
     return (

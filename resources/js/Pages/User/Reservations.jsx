@@ -2,17 +2,30 @@ import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reservations({ reservations = [], facilities = [], blockedSchedules = [] }) {
     const [tab, setTab] = useState('all');
     const [search, setSearch] = useState('');
     const [isAvailabilityModalOpen, setIsAvailabilityModalOpen] = useState(false);
+    const [cancelTargetId, setCancelTargetId] = useState(null);
+    const [isCancelling, setIsCancelling] = useState(false);
 
     const handleCancel = (id) => {
-        if (confirm('Are you sure you want to cancel this reservation request?')) {
-            router.patch(route('reservations.cancel', id));
-        }
+        setCancelTargetId(id);
+    };
+
+    const confirmCancel = () => {
+        if (!cancelTargetId || isCancelling) return;
+        setIsCancelling(true);
+        router.patch(route('reservations.cancel', cancelTargetId), {}, {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsCancelling(false);
+                setCancelTargetId(null);
+            },
+        });
     };
 
     const todayStr = new Date().toISOString().split('T')[0];
@@ -287,6 +300,16 @@ export default function Reservations({ reservations = [], facilities = [], block
                 initialFacilityId={facilities[0]?.id || ''}
                 allReservations={reservations}
                 allSchedules={blockedSchedules}
+            />
+
+            <ConfirmModal
+                isOpen={!!cancelTargetId}
+                title="Cancel Reservation"
+                message="Are you sure you want to cancel this reservation request?"
+                confirmLabel="Confirm Cancellation"
+                processing={isCancelling}
+                onConfirm={confirmCancel}
+                onClose={() => setCancelTargetId(null)}
             />
         </UserLayout>
     );
