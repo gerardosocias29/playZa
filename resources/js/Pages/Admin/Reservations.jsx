@@ -295,7 +295,7 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                                 </button>
                                                             )}
 
-                                                            {(res.status === 'approved' || res.status === 'completed') && (
+                                                            {res.status === 'approved' && (
                                                                 <button
                                                                     onClick={() => handleNoShow(res)}
                                                                     className="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition-all"
