@@ -68,6 +68,7 @@ export default function AdminLayout({ children, title }) {
     const unreadAlerts = recentAlerts.filter(alert => !seenAlertIds.includes(alert.id));
     const totalBellBadge = unreadAlerts.length + unreadAdminNotifsCount;
     const pendingReservationsCount = auth?.adminPendingCount ?? recentAlerts.length;
+    const pendingUsersCount = auth?.adminPendingUsersCount ?? 0;
 
     const handleLogout = (e) => {
         e.preventDefault();
@@ -82,7 +83,12 @@ export default function AdminLayout({ children, title }) {
             title: 'MENU',
             items: [
                 { name: 'Dashboard', href: '/admin/dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-                { name: 'User Directory', href: '/admin/users', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zm7-3a3 3 0 11-5.83 1c.42-.58.91-1.1 1.43-1.54M17 21v-2a4 4 0 00-3-3.87' },
+                {
+                    name: 'User Directory',
+                    href: '/admin/users',
+                    icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zm7-3a3 3 0 11-5.83 1c.42-.58.91-1.1 1.43-1.54M17 21v-2a4 4 0 00-3-3.87',
+                    badge: pendingUsersCount > 0 ? pendingUsersCount : null,
+                },
                 { name: 'Facility Registry', href: '/admin/facilities', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
                 {
                     name: 'Reservations',

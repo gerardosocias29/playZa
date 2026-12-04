@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
         $unreadCount = 0;
         $adminPendingReservations = [];
         $adminPendingCount = 0;
+        $adminPendingUsersCount = 0;
         $adminNotifications = [];
 
         if ($user) {
@@ -41,6 +42,10 @@ class HandleInertiaRequests extends Middleware
                 ->count();
 
             if ($user->role === 'admin') {
+                $adminPendingUsersCount = \App\Models\User::where('role', 'user')
+                    ->where('status', 'pending')
+                    ->count();
+
                 $pendingQuery = \App\Models\Reservation::where('status', 'pending')
                     ->with(['user', 'facility'])
                     ->latest();
@@ -80,6 +85,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'unreadNotificationsCount' => $unreadCount,
                 'adminPendingCount' => $adminPendingCount,
+                'adminPendingUsersCount' => $adminPendingUsersCount,
                 'adminPendingReservations' => $adminPendingReservations,
                 'adminNotifications' => $adminNotifications,
             ],
