@@ -121,7 +121,7 @@ export default function Reservations({ reservations = [], facilities = [], sched
                     </button>
                 </div>
 
-                <div className="glass-panel p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {/* Filters / Search */}
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                         <div className="relative flex-1 max-w-md">
@@ -180,16 +180,16 @@ export default function Reservations({ reservations = [], facilities = [], sched
                     </div>
 
                     {/* Table */}
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                    <div className="overflow-x-auto -mx-1 px-1">
+                        <table className="w-full min-w-[740px] text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
-                                    <th className="py-3 px-4">Facility</th>
-                                    <th className="py-3 px-4">User</th>
-                                    <th className="py-3 px-4">Event Type</th>
-                                    <th className="py-3 px-4">Date & Time</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4 text-center">Actions</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Facility</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">User</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Event Type</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Date & Time</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -238,7 +238,7 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                             </div>
                                                         )}
                                                     </td>
-                                                    <td className="py-4 px-4 text-xs">
+                                                    <td className="py-4 px-4 text-xs whitespace-nowrap">
                                                         <div className="font-semibold text-[#0b1c30]">
                                                             {formatDate(res.reservation_date || res.date)}
                                                             {res.end_date && res.end_date !== res.reservation_date && (
@@ -247,7 +247,7 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                         </div>
                                                         <div className="text-slate-500 font-medium">{formatTimeRange(res.start_time || res.timeSlot, res.end_time)}</div>
                                                     </td>
-                                                    <td className="py-4 px-4">
+                                                    <td className="py-4 px-4 whitespace-nowrap">
                                                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${res.status === 'approved' || res.status === 'completed'
                                                             ? 'bg-emerald-100 text-emerald-800'
                                                             : res.status === 'pending'

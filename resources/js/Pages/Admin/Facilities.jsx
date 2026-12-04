@@ -4,6 +4,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FacilityCarousel from '@/Components/FacilityCarousel';
 import ConfirmModal from '@/Components/ConfirmModal';
+import { formatTimeRange } from '@/utils/dateTime';
 
 const DEFAULT_EVENT_OPTIONS = [
     'Graduation',
@@ -217,7 +218,7 @@ export default function Facilities({ facilities = [] }) {
                                 key={facility.id}
                                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col"
                             >
-                                <div className="h-48 bg-slate-100 relative">
+                                <div className="w-full bg-slate-100 relative overflow-hidden">
                                     <FacilityCarousel
                                         images={facility.images}
                                         title={facility.name}
@@ -245,7 +246,7 @@ export default function Facilities({ facilities = [] }) {
                                                 <svg className="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
-                                                {facility.opening_time || '08:00'} - {facility.closing_time || '22:00'}
+                                                {formatTimeRange(facility.opening_time || '08:00', facility.closing_time || '22:00')}
                                             </span>
                                             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
                                                 Max: {facility.max_hours ? `${facility.max_hours} hrs/session` : 'Unlimited'}

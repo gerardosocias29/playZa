@@ -132,7 +132,7 @@ export default function Schedules({ facilities = [], schedules = [], reservation
                 </div>
 
                 {/* Maintenance & Blocked Slots Table Card */}
-                <div className="glass-panel p-6 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-4">
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h3 className="font-title font-black text-[#0b1c30] text-base">Configured Maintenance & Blocked Slots</h3>
 
@@ -174,31 +174,31 @@ export default function Schedules({ facilities = [], schedules = [], reservation
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                    <div className="overflow-x-auto -mx-1 px-1">
+                        <table className="w-full min-w-[600px] text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
-                                    <th className="py-3 px-4">Facility</th>
-                                    <th className="py-3 px-4">Date</th>
-                                    <th className="py-3 px-4">Time Slot</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Facility</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Date</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Time Slot</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                                    <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                                 {filteredSchedules.length > 0 ? (
                                     filteredSchedules.map((sch) => (
                                         <tr key={sch.id} className="hover:bg-slate-50/80 transition-colors">
-                                            <td className="py-3 px-4 font-bold text-[#0b1c30]">
+                                            <td className="py-3 px-4 font-bold text-[#0b1c30] whitespace-nowrap">
                                                 {sch.facility?.name || 'Facility'}
                                             </td>
-                                            <td className="py-3 px-4 font-semibold text-slate-700">
+                                            <td className="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">
                                                 {formatDate(sch.date)}
                                             </td>
-                                            <td className="py-3 px-4 text-slate-600 font-medium">
+                                            <td className="py-3 px-4 text-slate-600 font-medium whitespace-nowrap">
                                                 {formatTimeRange(sch.start_time, sch.end_time)}
                                             </td>
-                                            <td className="py-3 px-4">
+                                            <td className="py-3 px-4 whitespace-nowrap">
                                                 <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold capitalize ${sch.status === 'maintenance'
                                                     ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                                     : sch.status === 'blocked'

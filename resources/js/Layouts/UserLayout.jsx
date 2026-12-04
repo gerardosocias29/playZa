@@ -81,8 +81,16 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
         <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col md:flex-row font-sans">
             {title && <Head title={`${title} - PlayZa`} />}
 
+            {/* Mobile Sidebar Backdrop */}
+            {isMobileMenuOpen && (
+                <div
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 md:hidden"
+                />
+            )}
+
             {/* Sidebar */}
-            <aside className={`w-full md:w-72 bg-slate-950 text-slate-300 flex flex-col fixed md:sticky top-0 h-[calc(100vh-65px)] md:h-screen z-40 transition-transform duration-300 md:translate-x-0 border-r border-slate-800 shadow-2xl ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+            <aside className={`w-72 max-w-[85vw] bg-slate-950 text-slate-300 flex flex-col fixed md:sticky inset-y-0 left-0 h-dvh md:h-screen z-40 transition-transform duration-300 md:translate-x-0 border-r border-slate-800 shadow-2xl ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
                 {/* Brand Logo Section */}
                 <div className="flex items-center justify-between px-5 py-5 border-b border-slate-800 bg-slate-950/90">
                     <Link href="/dashboard" className="flex items-center gap-3">
@@ -178,19 +186,25 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
             <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-y-auto">
 
                 {/* Header */}
-                <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-                    {/* Header Left: Search Bar / Mobile Toggle */}
-                    <div className="flex items-center gap-4 flex-1">
+                <header className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+                    {/* Header Left: Mobile Toggle & Compact Logo */}
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
                         <button
                             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                            className="md:hidden p-2 text-slate-500 hover:text-slate-900 rounded-lg"
+                            className="md:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                             aria-label="Open Navigation Menu"
                         >
                             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
-
+                        <Link href="/dashboard" className="md:hidden flex items-center">
+                            <img
+                                src="/images/playza_horizontal.png"
+                                alt="PlayZa"
+                                className="h-7 object-contain"
+                            />
+                        </Link>
                     </div>
 
                     {/* Header Right: Notifications & User Profile Dropdowns */}
@@ -213,7 +227,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                             </button>
 
                             {isNotificationOpen && (
-                                <div className="absolute right-0 mt-3.5 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 py-3">
+                                <div className="absolute -right-12 sm:right-0 mt-3.5 w-[calc(100vw-2rem)] sm:w-80 max-w-xs bg-white border border-slate-200 rounded-2xl shadow-xl z-50 py-3">
                                     <div className="px-4 pb-2 border-b border-slate-100 flex justify-between items-center">
                                         <span className="text-xs font-bold text-slate-900">Notifications</span>
                                         <div className="flex items-center gap-3">
@@ -325,7 +339,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                 </header>
 
                 {/* Main Content Area */}
-                <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+                <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
                     {children}
                 </main>
             </div>

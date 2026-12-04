@@ -115,7 +115,7 @@ export default function Reservations({ reservations = [], facilities = [], block
                 </div>
 
                 {/* Main Filter & Tabs Card */}
-                <div className="glass-panel p-6 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-6">
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-5 sm:space-y-6">
                     
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         {/* Search Input */}
@@ -218,7 +218,7 @@ export default function Reservations({ reservations = [], facilities = [], block
                                                         </span>
                                                     </p>
                                                 </div>
-                                                <span className={`px-3 py-1 rounded-full text-[11px] font-extrabold ${statusInfo.color}`}>
+                                                <span className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 whitespace-nowrap ${statusInfo.color}`}>
                                                     {statusInfo.label}
                                                 </span>
                                             </div>

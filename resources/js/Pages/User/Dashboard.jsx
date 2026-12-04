@@ -114,10 +114,10 @@ export default function Dashboard({
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
                     <button
                         onClick={() => setIsAvailabilityModalOpen(true)}
-                        className="px-6 py-3.5 bg-[#add911] hover:bg-[#bce420] text-[#0b1c30] font-black rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all active:scale-95 flex items-center gap-2"
+                        className="px-5 sm:px-6 py-3 sm:py-3.5 bg-[#add911] hover:bg-[#bce420] text-[#0b1c30] font-black rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
                     >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -126,7 +126,7 @@ export default function Dashboard({
                     </button>
                     <Link
                         href="/my-reservations"
-                        className="px-5 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs uppercase tracking-wider backdrop-blur-xs border border-white/20 transition-all"
+                        className="px-5 py-3 sm:py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs uppercase tracking-wider backdrop-blur-xs border border-white/20 transition-all text-center"
                     >
                         My Bookings
                     </Link>
@@ -134,44 +134,44 @@ export default function Dashboard({
             </div>
 
             {/* Stat Grid matching Admin layout */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 {statCards.map((card) => (
-                    <div key={card.name} className={`p-6 rounded-2xl border ${card.color} transition-all duration-300 hover:scale-[1.01] shadow-xs bg-white`}>
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="block text-xs uppercase tracking-wider font-extrabold text-slate-500">{card.name}</span>
-                            <div className="p-2 rounded-xl bg-slate-50">
-                                <svg className="h-5 w-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div key={card.name} className={`p-4 sm:p-6 rounded-2xl border ${card.color} transition-all duration-300 hover:scale-[1.01] shadow-xs bg-white`}>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="block text-[10px] sm:text-xs uppercase tracking-wider font-extrabold text-slate-500 leading-tight">{card.name}</span>
+                            <div className="p-1.5 sm:p-2 rounded-xl bg-slate-50 shrink-0">
+                                <svg className="h-4 w-4 sm:h-5 sm:w-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={card.icon} />
                                 </svg>
                             </div>
                         </div>
-                        <span className="block text-3xl font-black text-[#0b1c30] font-title tracking-tight mb-1">{card.value}</span>
-                        <span className="block text-xs text-slate-500 font-medium">{card.desc}</span>
+                        <span className="block text-2xl sm:text-3xl font-black text-[#0b1c30] font-title tracking-tight mb-1">{card.value}</span>
+                        <span className="block text-[11px] sm:text-xs text-slate-500 font-medium">{card.desc}</span>
                     </div>
                 ))}
             </div>
 
             {/* Main Section Grid: Upcoming Bookings + Available Facilities */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
                 
                 {/* Upcoming Reservations List (Span 2) */}
-                <div className="glass-panel p-6 rounded-2xl border border-slate-200 lg:col-span-2 bg-white shadow-xs space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div>
-                            <h3 className="font-title font-black text-[#0b1c30] text-lg">Upcoming & Active Reservations</h3>
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-200 lg:col-span-2 bg-white shadow-xs space-y-5 sm:space-y-6">
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                        <div className="min-w-0">
+                            <h3 className="font-title font-black text-[#0b1c30] text-base sm:text-lg">Upcoming & Active Reservations</h3>
                             <p className="text-xs text-slate-500 font-medium">Your scheduled time slots at Getafe facilities</p>
                         </div>
                         <Link 
                             href="/my-reservations" 
-                            className="text-xs font-bold text-[#0077CC] hover:underline flex items-center gap-1"
+                            className="text-xs font-bold text-[#0077CC] hover:underline flex items-center gap-1 shrink-0"
                         >
                             View All <span className="text-[#add911]">→</span>
                         </Link>
                     </div>
 
                     {upcomingReservations && upcomingReservations.length > 0 ? (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
+                        <div className="overflow-x-auto -mx-1 px-1">
+                            <table className="w-full min-w-[540px] text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
                                         <th className="pb-3">Facility</th>

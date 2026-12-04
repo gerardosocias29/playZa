@@ -3,6 +3,7 @@ import { Head, usePage } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import FacilityCarousel from '@/Components/FacilityCarousel';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import { formatTimeRange } from '@/utils/dateTime';
 
 export default function Facilities({ facilities = [], reservations = [], schedules = [] }) {
     const { auth } = usePage().props;
@@ -127,18 +128,18 @@ export default function Facilities({ facilities = [], reservations = [], schedul
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
                                 <div className="flex items-center gap-1.5 font-medium">
-                                    <svg className="h-3.5 w-3.5 text-[#0077CC]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <svg className="h-3.5 w-3.5 text-[#0077CC] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span>Max {fac.max_hours_per_booking || 4} hrs/session</span>
+                                    <span>{fac.max_hours ? `Max ${fac.max_hours} hrs/session` : 'Unlimited hrs'}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 font-medium">
-                                    <svg className="h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <svg className="h-3.5 w-3.5 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span>{fac.opening_time || '08:00'} - {fac.closing_time || '22:00'}</span>
+                                    <span>{formatTimeRange(fac.opening_time || '08:00', fac.closing_time || '22:00')}</span>
                                 </div>
                             </div>
 

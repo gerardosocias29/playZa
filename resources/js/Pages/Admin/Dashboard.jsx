@@ -43,32 +43,33 @@ export default function Dashboard({
             </div>
 
             {/* Stat Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
                 {statCards.map((card) => (
-                    <div key={card.name} className={`p-6 rounded-2xl border ${card.color} transition-all duration-300 hover:scale-[1.01] shadow-xs bg-white`}>
-                        <span className="block text-xs uppercase tracking-wider font-extrabold text-slate-500 mb-1">{card.name}</span>
-                        <span className="block text-3xl font-black text-[#0b1c30] font-title tracking-tight mb-2">{card.value}</span>
-                        <span className="block text-xs text-slate-500 font-medium">{card.desc}</span>
+                    <div key={card.name} className={`p-4 sm:p-6 rounded-2xl border ${card.color} transition-all duration-300 hover:scale-[1.01] shadow-xs bg-white`}>
+                        <span className="block text-[10px] sm:text-xs uppercase tracking-wider font-extrabold text-slate-500 mb-1 leading-tight">{card.name}</span>
+                        <span className="block text-2xl sm:text-3xl font-black text-[#0b1c30] font-title tracking-tight mb-1.5 sm:mb-2">{card.value}</span>
+                        <span className="block text-[11px] sm:text-xs text-slate-500 font-medium">{card.desc}</span>
                     </div>
                 ))}
             </div>
 
             {/* ANALYTICS GRAPHS SECTION */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 mb-6 sm:mb-8">
                 
                 {/* Graph 1: Reservation Trends (Monthly Bar Chart) */}
-                <div className="glass-panel p-6 rounded-2xl border border-slate-200 lg:col-span-2 bg-white shadow-xs">
-                    <div className="flex justify-between items-center mb-6">
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-200 lg:col-span-2 bg-white shadow-xs">
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
                         <div>
-                            <h3 className="font-title font-black text-[#0b1c30] text-lg">Reservation Trends</h3>
+                            <h3 className="font-title font-black text-[#0b1c30] text-base sm:text-lg">Reservation Trends</h3>
                             <p className="text-xs text-slate-500 font-medium">Monthly booking distribution for {new Date().getFullYear()}</p>
                         </div>
-                        <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-[#0077CC]">
+                        <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-[#0077CC] shrink-0">
                             {stats.totalReservations || 0} Total Bookings
                         </span>
                     </div>
 
-                    <div className="pt-3 pb-1">
+                    <div className="overflow-x-auto">
+                    <div className="min-w-[420px] pt-3 pb-1">
                         <div className="flex">
                             {/* Y-Axis Labels & Tick Marks */}
                             <div className="relative w-10 h-64 shrink-0 select-none">
@@ -136,6 +137,7 @@ export default function Dashboard({
                                 </div>
                             </div>
                         </div>
+                    </div>
                     </div>
                 </div>
 

@@ -452,7 +452,7 @@ export default function AvailabilityModal({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full h-full sm:h-auto sm:max-w-4xl sm:max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+                className="w-full h-[100dvh] sm:h-auto sm:max-w-4xl sm:max-h-[92dvh] flex flex-col bg-white rounded-none sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
             >
                 {/* Header */}
                 <header className="shrink-0 border-b border-slate-200 px-3 py-3 sm:px-5 sm:py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white">

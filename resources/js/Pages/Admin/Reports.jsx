@@ -77,12 +77,12 @@ export default function Reports({
                         </div>
 
                         {/* Report Table & Export Buttons */}
-                        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5 sm:space-y-6">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <h3 className="text-base font-title font-black text-[#0b1c30] capitalize">
                                     {activeTab} Summary & Activity Log
                                 </h3>
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     <button
                                         onClick={() => exportToCSV(activeTab)}
                                         className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center gap-2 transition-all"
@@ -104,9 +104,9 @@ export default function Reports({
                                 </div>
                             </div>
 
-                            <div className="overflow-x-auto">
+                            <div className="overflow-x-auto -mx-1 px-1">
                                 {activeTab === 'reservations' && (
-                                    <table className="w-full text-left border-collapse text-xs">
+                                    <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                                         <thead>
                                             <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
                                                 <th className="py-3 px-4">User</th>
@@ -144,7 +144,7 @@ export default function Reports({
                                 )}
 
                                 {activeTab === 'users' && (
-                                    <table className="w-full text-left border-collapse text-xs">
+                                    <table className="w-full min-w-[600px] text-left border-collapse text-xs">
                                         <thead>
                                             <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
                                                 <th className="py-3 px-4">Name</th>
@@ -216,7 +216,7 @@ export default function Reports({
                                 )}
 
                                 {activeTab === 'schedules' && (
-                                    <table className="w-full text-left border-collapse text-xs">
+                                    <table className="w-full min-w-[540px] text-left border-collapse text-xs">
                                         <thead>
                                             <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
                                                 <th className="py-3 px-4">Facility</th>

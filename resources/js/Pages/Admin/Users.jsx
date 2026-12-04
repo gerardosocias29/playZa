@@ -116,15 +116,15 @@ export default function Users({ users = [] }) {
                     </div>
 
                     {/* Table */}
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                    <div className="overflow-x-auto -mx-1 px-1">
+                        <table className="w-full min-w-[680px] text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
-                                    <th className="py-3 px-4 w-[350px]">User</th>
-                                    <th className="py-3 px-4">Role</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4">Joined</th>
-                                    <th className="py-3 px-4 text-center w-[250px]">Actions</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">User</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Role</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Joined</th>
+                                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -160,7 +160,7 @@ export default function Users({ users = [] }) {
                                                     {user.status}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-4 text-xs text-slate-500 font-medium">
+                                            <td className="py-4 px-4 text-xs text-slate-500 font-medium whitespace-nowrap">
                                                 {formatDate(user.created_at, 'N/A')}
                                             </td>
                                             <td className="py-4 px-4 text-right">
