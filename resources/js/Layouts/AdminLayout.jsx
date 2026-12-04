@@ -45,11 +45,14 @@ export default function AdminLayout({ children, title }) {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    const adminNotifications = auth?.adminNotifications || [];
+    const unreadAdminNotifsCount = adminNotifications.filter(n => !n.is_read).length;
+
     const handleToggleNotifications = () => {
         const nextState = !isNotificationOpen;
         setIsNotificationOpen(nextState);
 
-        // When opened, mark current alerts as seen so the red badge count is dismissed
+        // When opened, mark current alerts & notifications as read so the red badge count is dismissed
         if (nextState && recentAlerts.length > 0) {
             const newSeen = Array.from(new Set([...seenAlertIds, ...recentAlerts.map(a => a.id)]));
             setSeenAlertIds(newSeen);
@@ -57,9 +60,13 @@ export default function AdminLayout({ children, title }) {
                 sessionStorage.setItem('playza_admin_seen_alerts', JSON.stringify(newSeen));
             } catch (e) { }
         }
+        if (nextState && unreadAdminNotifsCount > 0) {
+            router.post('/admin/notifications/read-all', {}, { preserveScroll: true, preserveState: true });
+        }
     };
 
     const unreadAlerts = recentAlerts.filter(alert => !seenAlertIds.includes(alert.id));
+    const totalBellBadge = unreadAlerts.length + unreadAdminNotifsCount;
     const pendingReservationsCount = auth?.adminPendingCount ?? recentAlerts.length;
 
     const handleLogout = (e) => {
@@ -221,9 +228,9 @@ export default function AdminLayout({ children, title }) {
                                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                 </svg>
-                                {unreadAlerts.length > 0 && (
-                                    <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-rose-500 text-white font-extrabold text-[8px] flex items-center justify-center border border-white">
-                                        {unreadAlerts.length}
+                                {totalBellBadge > 0 && (
+                                    <span className="absolute top-1 right-1 h-4 min-w-[16px] px-1 rounded-full bg-rose-500 text-white font-extrabold text-[8px] flex items-center justify-center border border-white">
+                                        {totalBellBadge}
                                     </span>
                                 )}
                             </button>
@@ -233,27 +240,41 @@ export default function AdminLayout({ children, title }) {
                                     <div className="px-4 pb-2 border-b border-slate-100 flex justify-between items-center">
                                         <span className="text-xs font-bold text-slate-900">Notifications</span>
                                         {recentAlerts.length > 0 ? (
-                                            <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">{recentAlerts.length} Action Required</span>
+                                            <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">{recentAlerts.length} Pending</span>
+                                        ) : adminNotifications.length > 0 ? (
+                                            <span className="text-[10px] text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded-full">{adminNotifications.length} Recent</span>
                                         ) : (
                                             <span className="text-[10px] text-slate-400 font-medium">All caught up</span>
                                         )}
                                     </div>
-                                    <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
-                                        {recentAlerts.length > 0 ? (
-                                            recentAlerts.map(alert => (
-                                                <Link
-                                                    key={alert.id}
-                                                    href="/admin/reservations"
-                                                    onClick={() => setIsNotificationOpen(false)}
-                                                    className="block px-4 py-3 hover:bg-slate-50 text-left transition-colors"
-                                                >
-                                                    <span className="block text-xs font-semibold text-slate-800">Pending reservation request</span>
-                                                    <span className="block text-[10px] text-slate-500 mt-1 truncate">{alert.userName} &bull; {alert.facilityName}</span>
-                                                </Link>
-                                            ))
-                                        ) : (
+                                    <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                                        {recentAlerts.map(alert => (
+                                            <Link
+                                                key={`pending-${alert.id}`}
+                                                href="/admin/reservations"
+                                                onClick={() => setIsNotificationOpen(false)}
+                                                className="block px-4 py-3 hover:bg-slate-50 text-left transition-colors"
+                                            >
+                                                <span className="block text-xs font-semibold text-slate-800">Pending reservation request</span>
+                                                <span className="block text-[10px] text-slate-500 mt-1 truncate">{alert.userName} &bull; {alert.facilityName}</span>
+                                            </Link>
+                                        ))}
+                                        {adminNotifications.map(notif => (
+                                            <Link
+                                                key={`notif-${notif.id}`}
+                                                href="/admin/reservations"
+                                                onClick={() => setIsNotificationOpen(false)}
+                                                className={`block px-4 py-3 hover:bg-slate-50 text-left transition-colors ${!notif.is_read ? 'bg-rose-50/40' : ''}`}
+                                            >
+                                                <span className="block text-xs font-semibold text-rose-700">
+                                                    {notif.type === 'cancellation' ? 'Reservation Cancelled' : 'Booking Update'}
+                                                </span>
+                                                <span className="block text-[11px] text-slate-600 mt-0.5 leading-snug">{notif.message}</span>
+                                            </Link>
+                                        ))}
+                                        {recentAlerts.length === 0 && adminNotifications.length === 0 && (
                                             <div className="px-4 py-6 text-center text-xs text-slate-400">
-                                                No pending bookings to approve.
+                                                No recent alerts or pending bookings.
                                             </div>
                                         )}
                                     </div>

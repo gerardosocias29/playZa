@@ -19,6 +19,8 @@ class ReservationController extends Controller
 {
     public function index(): Response
     {
+        Reservation::syncExpiredStatuses();
+
         $user = Auth::user();
         $reservations = Reservation::with('facility')
             ->where('user_id', $user->id)
@@ -234,13 +236,33 @@ class ReservationController extends Controller
         }
 
         $reservation->update(['status' => 'cancelled']);
+        $reservation->loadMissing(['facility', 'user']);
+
+        $facilityName = $reservation->facility?->name ?? 'Facility';
+        $userName = $reservation->user?->name ?? 'A user';
+        $dateStr = date('M j, Y', strtotime($reservation->reservation_date));
+        if ($reservation->end_date && $reservation->end_date !== $reservation->reservation_date) {
+            $dateStr .= ' - ' . date('M j, Y', strtotime($reservation->end_date));
+        }
+        $timeStr = date('g:i A', strtotime($reservation->start_time)) . ' - ' . date('g:i A', strtotime($reservation->end_time));
 
         Notification::create([
             'user_id' => Auth::id(),
             'reservation_id' => $reservation->id,
             'type' => 'cancellation',
-            'message' => "You cancelled your reservation for {$reservation->facility->name} on {$reservation->date_label}.",
+            'message' => "You cancelled your reservation for {$facilityName} on {$dateStr} ({$timeStr}).",
         ]);
+
+        // Notify all admins about the user's cancellation
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,
+                'reservation_id' => $reservation->id,
+                'type' => 'cancellation',
+                'message' => "{$userName} cancelled their reservation for {$facilityName} on {$dateStr} ({$timeStr}).",
+            ]);
+        }
 
         return back()->with('message', 'Reservation cancelled successfully.');
     }

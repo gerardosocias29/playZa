@@ -14,6 +14,8 @@ class ReservationController extends Controller
 {
     public function index(): Response
     {
+        Reservation::syncExpiredStatuses();
+
         $reservations = Reservation::with(['user', 'facility'])
             ->leftJoin('facilities', 'reservations.facility_id', '=', 'facilities.id')
             ->select('reservations.*')
@@ -112,6 +114,19 @@ class ReservationController extends Controller
         }
 
         return back()->with('message', 'Reservation cancelled.');
+    }
+
+    public function complete(Reservation $reservation): RedirectResponse
+    {
+        $reservation->update(['status' => 'completed']);
+
+        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) has been marked as COMPLETED.";
+
+        if ($reservation->user) {
+            $reservation->user->notify(new ReservationStatusNotification($reservation, 'completed', $message));
+        }
+
+        return back()->with('message', 'Reservation marked as completed.');
     }
 
     public function markNoShow(Reservation $reservation): RedirectResponse

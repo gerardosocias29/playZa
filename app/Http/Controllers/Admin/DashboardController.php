@@ -13,6 +13,8 @@ class DashboardController extends Controller
 {
     public function index(): Response
     {
+        Reservation::syncExpiredStatuses();
+
         $stats = [
             'totalUsers' => User::where('role', 'user')->count(),
             'pendingRegistrations' => User::where('status', 'pending')->count(),

@@ -15,6 +15,8 @@ class DashboardController extends Controller
 {
     public function index(): Response
     {
+        Reservation::syncExpiredStatuses();
+
         $userId = Auth::id();
         $todayStr = now()->format('Y-m-d');
 

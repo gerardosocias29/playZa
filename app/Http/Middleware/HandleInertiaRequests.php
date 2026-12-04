@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
         $unreadCount = 0;
         $adminPendingReservations = [];
         $adminPendingCount = 0;
+        $adminNotifications = [];
 
         if ($user) {
             $unreadCount = \App\Models\Notification::where('user_id', $user->id)
@@ -55,6 +56,21 @@ class HandleInertiaRequests extends Middleware
                         'created_at' => $res->created_at?->toDateTimeString(),
                     ];
                 })->toArray();
+
+                $adminNotifications = \App\Models\Notification::where('user_id', $user->id)
+                    ->latest()
+                    ->take(10)
+                    ->get()
+                    ->map(function ($notif) {
+                        return [
+                            'id' => $notif->id,
+                            'type' => $notif->type,
+                            'message' => $notif->message,
+                            'is_read' => (bool) $notif->is_read,
+                            'created_at' => $notif->created_at?->toDateTimeString(),
+                        ];
+                    })
+                    ->toArray();
             }
         }
 
@@ -65,6 +81,7 @@ class HandleInertiaRequests extends Middleware
                 'unreadNotificationsCount' => $unreadCount,
                 'adminPendingCount' => $adminPendingCount,
                 'adminPendingReservations' => $adminPendingReservations,
+                'adminNotifications' => $adminNotifications,
             ],
             'flash' => [
                 'message' => session('message'),

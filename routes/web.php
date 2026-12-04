@@ -71,6 +71,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/reservations/{reservation}/approve', [AdminReservationController::class, 'approve'])->name('reservations.approve');
     Route::patch('/reservations/{reservation}/reject', [AdminReservationController::class, 'reject'])->name('reservations.reject');
     Route::patch('/reservations/{reservation}/cancel', [AdminReservationController::class, 'cancel'])->name('reservations.cancel');
+    Route::patch('/reservations/{reservation}/complete', [AdminReservationController::class, 'complete'])->name('reservations.complete');
     Route::patch('/reservations/{reservation}/no-show', [AdminReservationController::class, 'markNoShow'])->name('reservations.no-show');
 
     Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules');
@@ -81,6 +82,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports');
     Route::get('/reports/export-csv', [AdminReportController::class, 'exportCsv'])->name('reports.export');
     Route::get('/reports/export-pdf', [AdminReportController::class, 'exportPdf'])->name('reports.export-pdf');
+
+    Route::post('/notifications/read-all', function () {
+        \App\Models\Notification::where('user_id', auth()->id())
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return back();
+    })->name('notifications.read-all');
 });
 
 // Protected Regular User Routes (Clean Direct Paths: /dashboard, /my-reservations, /profile, /notifications)

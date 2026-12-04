@@ -16,6 +16,8 @@ class ReportController extends Controller
 {
     public function index(): Response
     {
+        Reservation::syncExpiredStatuses();
+
         $totalUsers = User::where('role', 'user')->count();
         $approvedUsers = User::where('role', 'user')->where('status', 'approved')->count();
         $pendingUsers = User::where('role', 'user')->where('status', 'pending')->count();

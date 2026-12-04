@@ -38,6 +38,10 @@ export default function Reservations({ reservations = [], facilities = [], sched
         router.patch(route('admin.reservations.reject', id));
     };
 
+    const handleComplete = (id) => {
+        router.patch(route('admin.reservations.complete', id), {}, { preserveScroll: true });
+    };
+
     const handleCancel = (res) => {
         setConfirmModal({ type: 'cancel', reservation: res });
     };
@@ -248,20 +252,22 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                         <div className="text-slate-500 font-medium">{formatTimeRange(res.start_time || res.timeSlot, res.end_time)}</div>
                                                     </td>
                                                     <td className="py-4 px-4 whitespace-nowrap">
-                                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${res.status === 'approved' || res.status === 'completed'
+                                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold ${res.status === 'approved'
                                                             ? 'bg-emerald-100 text-emerald-800'
-                                                            : res.status === 'pending'
-                                                                ? 'bg-amber-100 text-amber-800'
-                                                                : res.status === 'no_show'
-                                                                    ? 'bg-slate-800 text-slate-200'
-                                                                    : res.status === 'rejected'
-                                                                        ? 'bg-rose-100 text-rose-800'
-                                                                        : 'bg-slate-100 text-slate-600'
+                                                            : res.status === 'completed'
+                                                                ? 'bg-blue-100 text-blue-800'
+                                                                : res.status === 'pending'
+                                                                    ? 'bg-amber-100 text-amber-800'
+                                                                    : res.status === 'no_show'
+                                                                        ? 'bg-slate-800 text-slate-200'
+                                                                        : res.status === 'rejected'
+                                                                            ? 'bg-rose-100 text-rose-800'
+                                                                            : 'bg-slate-100 text-slate-600'
                                                             }`}>
-                                                            {res.status === 'completed' ? 'Done' : res.status === 'no_show' ? 'No Show' : res.status === 'cancelled' ? 'Cancelled' : res.status === 'approved' ? 'Approved' : res.status === 'rejected' ? 'Rejected' : res.status === 'pending' ? 'Pending' : res.status}
+                                                            {res.status === 'completed' ? 'Completed' : res.status === 'no_show' ? 'No Show' : res.status === 'cancelled' ? 'Cancelled' : res.status === 'approved' ? 'Approved' : res.status === 'rejected' ? 'Rejected' : res.status === 'pending' ? 'Pending' : res.status}
                                                         </span>
                                                     </td>
-                                                    <td className="py-4 px-4 text-right">
+                                                    <td className="py-4 px-4 text-right whitespace-nowrap">
                                                         <div className="flex items-center justify-end gap-1.5">
                                                             {res.status === 'pending' && (
                                                                 <>
@@ -280,6 +286,15 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                                 </>
                                                             )}
 
+                                                            {res.status === 'approved' && (
+                                                                <button
+                                                                    onClick={() => handleComplete(res.id)}
+                                                                    className="px-2.5 py-1 bg-[#0077CC] hover:bg-[#005fa3] text-white rounded-lg text-xs font-bold transition-all"
+                                                                >
+                                                                    Mark Done
+                                                                </button>
+                                                            )}
+
                                                             {(res.status === 'approved' || res.status === 'completed') && (
                                                                 <button
                                                                     onClick={() => handleNoShow(res)}
@@ -289,7 +304,7 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                                                 </button>
                                                             )}
 
-                                                            {res.status !== 'cancelled' && res.status !== 'no_show' && res.status !== 'rejected' && (
+                                                            {res.status !== 'cancelled' && res.status !== 'no_show' && res.status !== 'rejected' && res.status !== 'completed' && (
                                                                 <button
                                                                     onClick={() => handleCancel(res)}
                                                                     className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors"

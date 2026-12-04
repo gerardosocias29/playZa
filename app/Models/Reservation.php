@@ -2,12 +2,43 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Reservation extends Model
 {
     use HasFactory;
+
+    /**
+     * Automatically mark past approved bookings as completed and expired pending bookings as cancelled.
+     */
+    public static function syncExpiredStatuses(): array
+    {
+        $now = Carbon::now('Asia/Manila');
+        $todayStr = $now->toDateString();
+        $currentTimeStr = $now->format('H:i');
+
+        $completedCount = static::where('status', 'approved')
+            ->where(function ($query) use ($todayStr, $currentTimeStr) {
+                $query->whereDate(DB::raw('COALESCE(end_date, reservation_date)'), '<', $todayStr)
+                    ->orWhere(function ($q) use ($todayStr, $currentTimeStr) {
+                        $q->whereDate(DB::raw('COALESCE(end_date, reservation_date)'), '=', $todayStr)
+                            ->where('end_time', '<=', $currentTimeStr);
+                    });
+            })
+            ->update(['status' => 'completed']);
+
+        $expiredCount = static::where('status', 'pending')
+            ->whereDate('reservation_date', '<', $todayStr)
+            ->update(['status' => 'cancelled']);
+
+        return [
+            'completed' => $completedCount,
+            'expired' => $expiredCount,
+        ];
+    }
 
     protected $fillable = [
         'user_id',
