@@ -86,10 +86,11 @@ export default function ResetPassword({ token, email }) {
                                     id="password"
                                     type={showPassword ? 'text' : 'password'}
                                     required
+                                    minLength={8}
                                     value={data.password}
                                     onChange={(e) => setData('password', e.target.value)}
                                     className="block w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0077CC] focus:border-[#0077CC] text-[#0b1c30] placeholder-slate-400 transition-colors duration-200 text-sm pr-10 shadow-sm"
-                                    placeholder="At least 6 characters"
+                                    placeholder="At least 8 characters"
                                 />
                                 <button
                                     type="button"
