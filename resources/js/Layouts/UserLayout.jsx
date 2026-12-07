@@ -358,17 +358,6 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                                     Mark all read
                                                 </button>
                                             )}
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    unlockAlarmAudio();
-                                                    playAlarmChime();
-                                                }}
-                                                className="text-[10px] text-slate-500 hover:text-[#0077CC] font-semibold cursor-pointer"
-                                                title="Test ringtone sound"
-                                            >
-                                                Test Ringtone
-                                            </button>
                                             <Link
                                                 href="/notifications"
                                                 onClick={() => setIsNotificationOpen(false)}
