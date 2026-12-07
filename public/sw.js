@@ -28,8 +28,8 @@ self.addEventListener('push', (event) => {
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-            const hasVisibleClient = clients.some((c) => c.visibilityState === 'visible');
-            if (hasVisibleClient) {
+            const hasFocusedClient = clients.some((c) => c.focused);
+            if (hasFocusedClient) {
                 return null;
             }
             return self.registration.showNotification(title, options);
