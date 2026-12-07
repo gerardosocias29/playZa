@@ -98,7 +98,7 @@ export default function AdminLayout({ children, title }) {
     };
 
     const unreadAlerts = recentAlerts.filter(alert => !seenAlertIds.includes(alert.id));
-    const totalBellBadge = unreadAlerts.length + unreadAdminNotifsCount;
+    const totalBellBadge = auth?.adminNotifications !== undefined ? unreadAdminNotifsCount : unreadAlerts.length;
     const pendingReservationsCount = auth?.adminPendingCount ?? recentAlerts.length;
     const pendingUsersCount = auth?.adminPendingUsersCount ?? 0;
 
@@ -277,8 +277,8 @@ export default function AdminLayout({ children, title }) {
                                 <div className="absolute -right-12 sm:right-0 mt-3.5 w-[calc(100vw-2rem)] sm:w-80 max-w-xs bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-3">
                                     <div className="px-4 pb-2 border-b border-slate-100 flex justify-between items-center">
                                         <span className="text-xs font-bold text-slate-900">Notifications</span>
-                                        {recentAlerts.length > 0 ? (
-                                            <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">{recentAlerts.length} Pending</span>
+                                        {unreadAdminNotifsCount > 0 ? (
+                                            <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">{unreadAdminNotifsCount} New</span>
                                         ) : adminNotifications.length > 0 ? (
                                             <span className="text-[10px] text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded-full">{adminNotifications.length} Recent</span>
                                         ) : (
@@ -286,17 +286,6 @@ export default function AdminLayout({ children, title }) {
                                         )}
                                     </div>
                                     <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                                        {recentAlerts.map(alert => (
-                                            <Link
-                                                key={`pending-${alert.id}`}
-                                                href="/admin/reservations"
-                                                onClick={() => setIsNotificationOpen(false)}
-                                                className="block px-4 py-3 hover:bg-slate-50 text-left transition-colors"
-                                            >
-                                                <span className="block text-xs font-semibold text-slate-800">Pending reservation request</span>
-                                                <span className="block text-[10px] text-slate-500 mt-1 truncate">{alert.userName} &bull; {alert.facilityName}</span>
-                                            </Link>
-                                        ))}
                                         {adminNotifications.map(notif => {
                                             const isRegistration = notif.type === 'registration';
                                             const isCancellation = notif.type === 'cancellation';
@@ -328,9 +317,9 @@ export default function AdminLayout({ children, title }) {
                                                 </Link>
                                             );
                                         })}
-                                        {recentAlerts.length === 0 && adminNotifications.length === 0 && (
+                                        {adminNotifications.length === 0 && (
                                             <div className="px-4 py-6 text-center text-xs text-slate-400">
-                                                No recent alerts or pending bookings.
+                                                No recent notifications.
                                             </div>
                                         )}
                                     </div>

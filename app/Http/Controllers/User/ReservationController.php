@@ -217,13 +217,17 @@ class ReservationController extends Controller
             'status' => 'pending',
         ]);
 
-        $when = $endDate !== $startDate ? "{$startDate} to {$endDate}" : $startDate;
+        $when = date('M j, Y', strtotime($startDate));
+        if ($endDate !== $startDate) {
+            $when .= ' - ' . date('M j, Y', strtotime($endDate));
+        }
+        $timeRange = date('g:i A', strtotime($validated['start_time'])) . ' - ' . date('g:i A', strtotime($validated['end_time']));
 
         Notification::create([
             'user_id' => Auth::id(),
             'reservation_id' => $reservation->id,
             'type' => 'info',
-            'message' => "Your reservation request for {$facility->name} on {$when} ({$validated['start_time']} - {$validated['end_time']}) has been submitted and is pending admin approval.",
+            'message' => "Your reservation request for {$facility->name} on {$when} ({$timeRange}) has been submitted and is pending admin approval.",
         ]);
 
         // Notify all admins in real time
@@ -234,7 +238,7 @@ class ReservationController extends Controller
                 'user_id' => $admin->id,
                 'reservation_id' => $reservation->id,
                 'type' => 'reservation_request',
-                'message' => "{$requesterName} requested {$facility->name} on {$when} ({$validated['start_time']} - {$validated['end_time']}).",
+                'message' => "{$requesterName} requested {$facility->name} on {$when} ({$timeRange}).",
             ]);
         }
 
