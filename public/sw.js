@@ -26,15 +26,7 @@ self.addEventListener('push', (event) => {
         data: { url: data.url || '/notifications' },
     };
 
-    event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-            const hasFocusedClient = clients.some((c) => c.focused);
-            if (hasFocusedClient) {
-                return null;
-            }
-            return self.registration.showNotification(title, options);
-        })
-    );
+    event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {

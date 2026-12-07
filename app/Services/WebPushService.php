@@ -69,7 +69,8 @@ class WebPushService
                         'authToken' => $sub->auth_token,
                         'contentEncoding' => $sub->content_encoding ?: 'aes128gcm',
                     ]),
-                    $payload
+                    $payload,
+                    ['TTL' => 300, 'urgency' => 'high']
                 );
             }
 
