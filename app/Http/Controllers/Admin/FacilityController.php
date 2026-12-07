@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Facility;
+use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -106,12 +108,32 @@ class FacilityController extends Controller
 
         $facility->update($validated);
 
+        $users = User::where('role', 'user')->where('status', 'approved')->get();
+        foreach ($users as $user) {
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'info',
+                'message' => "Facility update: {$facility->name} schedule/booking rules were adjusted by Admin.",
+            ]);
+        }
+
         return back()->with('message', 'Facility updated successfully.');
     }
 
     public function toggleAvailability(Facility $facility): RedirectResponse
     {
         $facility->update(['active' => !$facility->active]);
+
+        $statusLabel = $facility->active ? 're-opened for booking' : 'temporarily closed for maintenance';
+        $users = User::where('role', 'user')->where('status', 'approved')->get();
+        foreach ($users as $user) {
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'info',
+                'message' => "Facility notice: {$facility->name} is now {$statusLabel}.",
+            ]);
+        }
+
         return back()->with('message', 'Facility status updated.');
     }
 

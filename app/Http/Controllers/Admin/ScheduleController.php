@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Facility;
+use App\Models\Notification;
 use App\Models\Schedule;
 use App\Models\Reservation;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -54,9 +56,31 @@ class ScheduleController extends Controller
             }
         }
 
-        Schedule::create($validated);
+        $schedule = Schedule::create($validated);
+        $this->notifyScheduleAdjustment($schedule, 'scheduled');
 
         return back()->with('message', 'Schedule slot saved successfully.');
+    }
+
+    private function notifyScheduleAdjustment(Schedule $schedule, string $verb): void
+    {
+        if (!in_array($schedule->status, ['blocked', 'maintenance'], true)) {
+            return;
+        }
+
+        $facilityName = Facility::where('id', $schedule->facility_id)->value('name') ?? 'Facility';
+        $statusLabel = $schedule->status === 'maintenance' ? 'Under Maintenance' : 'Blocked';
+        $dateStr = date('M j, Y', strtotime($schedule->date));
+        $timeStr = date('g:i A', strtotime($schedule->start_time)) . ' - ' . date('g:i A', strtotime($schedule->end_time));
+
+        $users = User::where('role', 'user')->where('status', 'approved')->get();
+        foreach ($users as $user) {
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'info',
+                'message' => "Schedule notice: {$facilityName} is {$statusLabel} on {$dateStr} ({$timeStr}).",
+            ]);
+        }
     }
 
     public function update(Request $request, Schedule $schedule): RedirectResponse
@@ -88,6 +112,7 @@ class ScheduleController extends Controller
         }
 
         $schedule->update($validated);
+        $this->notifyScheduleAdjustment($schedule, 'updated');
 
         return back()->with('message', 'Schedule slot updated successfully.');
     }

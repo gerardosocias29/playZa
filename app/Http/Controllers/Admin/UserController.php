@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,13 @@ class UserController extends Controller
     public function approve(User $user): RedirectResponse
     {
         $user->update(['status' => 'approved']);
+
+        Notification::create([
+            'user_id' => $user->id,
+            'type' => 'approval',
+            'message' => 'Your account has been approved by Admin! You can now reserve sports facilities.',
+        ]);
+
         return back()->with('message', "User {$user->name} approved successfully.");
     }
 

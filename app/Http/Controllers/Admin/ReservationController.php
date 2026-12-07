@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Reservation;
-use App\Notifications\ReservationStatusNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -77,15 +77,33 @@ class ReservationController extends Controller
         return back()->with('message', 'Tournament / Event reservation created successfully.');
     }
 
+    private function notifyUser(Reservation $reservation, string $type, string $verb): void
+    {
+        if (!$reservation->user_id) {
+            return;
+        }
+
+        $reservation->loadMissing('facility');
+        $facilityName = $reservation->facility?->name ?? 'Facility';
+        $dateStr = date('M j, Y', strtotime($reservation->reservation_date));
+        if ($reservation->end_date && $reservation->end_date !== $reservation->reservation_date) {
+            $dateStr .= ' - ' . date('M j, Y', strtotime($reservation->end_date));
+        }
+        $timeStr = date('g:i A', strtotime($reservation->start_time)) . ' - ' . date('g:i A', strtotime($reservation->end_time));
+
+        Notification::create([
+            'user_id' => $reservation->user_id,
+            'reservation_id' => $reservation->id,
+            'type' => $type,
+            'message' => "Your reservation for {$facilityName} on {$dateStr} ({$timeStr}) {$verb}",
+            'is_read' => false,
+        ]);
+    }
+
     public function approve(Reservation $reservation): RedirectResponse
     {
         $reservation->update(['status' => 'approved']);
-
-        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) has been APPROVED.";
-
-        if ($reservation->user) {
-            $reservation->user->notify(new ReservationStatusNotification($reservation, 'approval', $message));
-        }
+        $this->notifyUser($reservation, 'approval', 'has been APPROVED.');
 
         return back()->with('message', 'Reservation approved.');
     }
@@ -93,12 +111,7 @@ class ReservationController extends Controller
     public function reject(Reservation $reservation): RedirectResponse
     {
         $reservation->update(['status' => 'rejected']);
-
-        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) has been REJECTED.";
-
-        if ($reservation->user) {
-            $reservation->user->notify(new ReservationStatusNotification($reservation, 'rejection', $message));
-        }
+        $this->notifyUser($reservation, 'rejection', 'has been REJECTED.');
 
         return back()->with('message', 'Reservation rejected.');
     }
@@ -106,12 +119,7 @@ class ReservationController extends Controller
     public function cancel(Reservation $reservation): RedirectResponse
     {
         $reservation->update(['status' => 'cancelled']);
-
-        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) has been CANCELLED by Admin.";
-
-        if ($reservation->user) {
-            $reservation->user->notify(new ReservationStatusNotification($reservation, 'cancellation', $message));
-        }
+        $this->notifyUser($reservation, 'cancellation', 'has been CANCELLED by Admin.');
 
         return back()->with('message', 'Reservation cancelled.');
     }
@@ -119,12 +127,7 @@ class ReservationController extends Controller
     public function complete(Reservation $reservation): RedirectResponse
     {
         $reservation->update(['status' => 'completed']);
-
-        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) has been marked as COMPLETED.";
-
-        if ($reservation->user) {
-            $reservation->user->notify(new ReservationStatusNotification($reservation, 'completed', $message));
-        }
+        $this->notifyUser($reservation, 'completed', 'has been marked as COMPLETED.');
 
         return back()->with('message', 'Reservation marked as completed.');
     }
@@ -132,12 +135,7 @@ class ReservationController extends Controller
     public function markNoShow(Reservation $reservation): RedirectResponse
     {
         $reservation->update(['status' => 'no_show']);
-
-        $message = "Your reservation for {$reservation->facility->name} on {$reservation->reservation_date} ({$reservation->start_time} - {$reservation->end_time}) was flagged as NO SHOW by Admin.";
-
-        if ($reservation->user) {
-            $reservation->user->notify(new ReservationStatusNotification($reservation, 'no_show', $message));
-        }
+        $this->notifyUser($reservation, 'no_show', 'was flagged as NO SHOW by Admin.');
 
         return back()->with('message', 'Reservation flagged as No Show.');
     }
