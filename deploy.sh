@@ -29,12 +29,14 @@ npm run build
 echo "==> Syncing public_html symlinks..."
 mkdir -p "$APP_DIR/public/uploads/facilities" "$APP_DIR/public/images" "$APP_DIR/public/audio" "$APP_DIR/storage/app/public"
 
-rm -rf "$PUBLIC_HTML/build" "$PUBLIC_HTML/uploads" "$PUBLIC_HTML/images" "$PUBLIC_HTML/audio" "$PUBLIC_HTML/storage"
+rm -rf "$PUBLIC_HTML/build" "$PUBLIC_HTML/uploads" "$PUBLIC_HTML/images" "$PUBLIC_HTML/audio" "$PUBLIC_HTML/storage" "$PUBLIC_HTML/sw.js" "$PUBLIC_HTML/manifest.json"
 ln -s "$APP_DIR/public/build" "$PUBLIC_HTML/build"
 ln -s "$APP_DIR/public/uploads" "$PUBLIC_HTML/uploads"
 ln -s "$APP_DIR/public/images" "$PUBLIC_HTML/images"
 ln -s "$APP_DIR/public/audio" "$PUBLIC_HTML/audio"
 ln -s "$APP_DIR/storage/app/public" "$PUBLIC_HTML/storage"
+ln -s "$APP_DIR/public/sw.js" "$PUBLIC_HTML/sw.js"
+ln -s "$APP_DIR/public/manifest.json" "$PUBLIC_HTML/manifest.json"
 
 chmod 755 "$APP_DIR"
 chmod -R a+rX "$APP_DIR/public/build" "$APP_DIR/public/uploads" "$APP_DIR/public/images" "$APP_DIR/public/audio"

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
 import { unlockAlarmAudio, playAlarmChime, startAlarmRingtone, stopAlarmRingtone } from '@/utils/alarmSound';
+import { registerServiceWorker, requestNotificationPermission, showSystemNotification } from '@/utils/pushNotifications';
 
 export default function UserLayout({ children, title, onOpenAvailabilityModal }) {
     const { auth, flash = {} } = usePage().props;
@@ -23,9 +24,13 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
         setUnreadCount(auth?.unreadNotificationsCount ?? 0);
     }, [auth?.unreadNotificationsCount]);
 
-    // Unlock Web Audio API on first user gesture so scheduled 5-min alarms can ring cleanly
+    // Register Service Worker & unlock Web Audio / Notification permission on first user gesture
     useEffect(() => {
-        const handleUnlock = () => unlockAlarmAudio();
+        registerServiceWorker();
+        const handleUnlock = () => {
+            unlockAlarmAudio();
+            requestNotificationPermission();
+        };
         window.addEventListener('pointerdown', handleUnlock, { once: true });
         window.addEventListener('keydown', handleUnlock, { once: true });
         return () => {
@@ -75,6 +80,12 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                     markRungId(fresh.id);
                     setActiveAlarmReminder(fresh);
                     startAlarmRingtone(15);
+                    showSystemNotification(
+                        fresh.type === 'reminder_end' ? 'PlayZa: 5 Minutes Remaining' : 'PlayZa: Starting in 5 Minutes',
+                        fresh.message,
+                        '/notifications',
+                        { tag: `reminder-${fresh.id}`, requireInteraction: true }
+                    );
                 } else if (typeof data.unreadCount === 'number' && data.unreadCount > prevUnreadRef.current) {
                     playAlarmChime();
                 }
@@ -107,9 +118,18 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                         markRungId(notif.id);
                         setActiveAlarmReminder(notif);
                         startAlarmRingtone(15);
+                        showSystemNotification(
+                            notif.type === 'reminder_end' ? 'PlayZa: 5 Minutes Remaining' : 'PlayZa: Starting in 5 Minutes',
+                            notif.message,
+                            '/notifications',
+                            { tag: `reminder-${notif.id}`, requireInteraction: true }
+                        );
                     }
                 } else {
                     playAlarmChime();
+                    showSystemNotification('PlayZa Update', notif.message, '/notifications', {
+                        tag: `notif-${notif.id}`,
+                    });
                 }
             });
         }

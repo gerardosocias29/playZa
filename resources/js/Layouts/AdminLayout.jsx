@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { getCurrentUser, logoutUser, getReservations } from '@/mockData';
 import Toast from '@/Components/Toast';
 import { unlockAlarmAudio, playAlarmChime } from '@/utils/alarmSound';
+import { registerServiceWorker, requestNotificationPermission, showSystemNotification } from '@/utils/pushNotifications';
 
 export default function AdminLayout({ children, title }) {
     const { auth } = usePage().props;
@@ -49,9 +50,13 @@ export default function AdminLayout({ children, title }) {
     const adminNotifications = auth?.adminNotifications || [];
     const unreadAdminNotifsCount = adminNotifications.filter(n => !n.is_read).length;
 
-    // Unlock audio on first user gesture
+    // Register Service Worker & unlock audio/notification permission on first user gesture
     useEffect(() => {
-        const handleUnlock = () => unlockAlarmAudio();
+        registerServiceWorker();
+        const handleUnlock = () => {
+            unlockAlarmAudio();
+            requestNotificationPermission();
+        };
         window.addEventListener('pointerdown', handleUnlock, { once: true });
         window.addEventListener('keydown', handleUnlock, { once: true });
         return () => {
@@ -67,8 +72,15 @@ export default function AdminLayout({ children, title }) {
         let echoChannel = null;
         if (window.Echo) {
             echoChannel = window.Echo.private(`App.Models.User.${auth.user.id}`);
-            echoChannel.listen('.notification.created', () => {
+            echoChannel.listen('.notification.created', (payload) => {
                 playAlarmChime();
+                const notif = payload?.notification;
+                if (notif?.message) {
+                    const targetUrl = notif.type === 'registration' ? '/admin/users' : '/admin/reservations';
+                    showSystemNotification('PlayZa Admin Alert', notif.message, targetUrl, {
+                        tag: `admin-notif-${notif.id}`,
+                    });
+                }
                 router.reload({ preserveScroll: true, preserveState: true });
             });
         }

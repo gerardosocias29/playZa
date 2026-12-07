@@ -6,8 +6,10 @@
 
         <title inertia>{{ config('app.name', 'PlayZa') }}</title>
 
-        <!-- Favicon -->
+        <!-- Favicon & PWA Manifest -->
         <link rel="icon" type="image/png" href="/images/playza_logo.png">
+        <link rel="manifest" href="/manifest.json">
+        <meta name="theme-color" content="#0b1c30">
 
 
         <!-- Fonts -->
