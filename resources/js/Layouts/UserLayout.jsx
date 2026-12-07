@@ -18,6 +18,11 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
     const notificationRef = useRef(null);
     const profileRef = useRef(null);
     const prevUnreadRef = useRef(auth?.unreadNotificationsCount ?? 0);
+    const activeAlarmRef = useRef(null);
+
+    useEffect(() => {
+        activeAlarmRef.current = activeAlarmReminder;
+    }, [activeAlarmReminder]);
 
     // Sync unreadCount when Inertia props update
     useEffect(() => {
@@ -76,7 +81,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                 const rungIds = getRungIds();
                 const fresh = reminders.find((r) => !rungIds.includes(r.id));
 
-                if (fresh) {
+                if (fresh && !activeAlarmRef.current) {
                     markRungId(fresh.id);
                     setActiveAlarmReminder(fresh);
                     startAlarmRingtone(15);
@@ -148,8 +153,11 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
         stopAlarmRingtone();
         const reminder = activeAlarmReminder;
         setActiveAlarmReminder(null);
+        setUnreadCount((prev) => Math.max(0, prev - 1));
         if (reminder?.id) {
-            router.patch(`/notifications/${reminder.id}/read`, {}, { preserveScroll: true, preserveState: true });
+            window.axios
+                .patch(`/notifications/${reminder.id}/read`)
+                .catch(() => {});
         }
     };
 

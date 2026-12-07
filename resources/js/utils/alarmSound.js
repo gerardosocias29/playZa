@@ -7,7 +7,8 @@
 
 let audioCtx = null;
 let alarmIntervalId = null;
-let activeMp3Audio = null;
+let alarmSessionId = 0;
+const activeAudioInstances = new Set();
 
 const RINGTONE_NOTIF_URL = '/audio/ringtone.wav';
 const RINGTONE_REMINDER_URL = '/audio/reminder-alarm.mp3';
@@ -106,6 +107,7 @@ export function playAlarmChime() {
 /** Start a repeating ringtone alarm (MP3 loop if available, else Web Audio synth loop). */
 export function startAlarmRingtone(maxRings = 15) {
     stopAlarmRingtone();
+    const mySessionId = alarmSessionId;
 
     const triggerVibration = () => {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -118,10 +120,11 @@ export function startAlarmRingtone(maxRings = 15) {
     };
 
     const startSynthLoop = () => {
+        if (mySessionId !== alarmSessionId) return;
         let rings = 0;
         const ring = () => {
-            if (rings >= maxRings) {
-                stopAlarmRingtone();
+            if (mySessionId !== alarmSessionId || rings >= maxRings) {
+                if (mySessionId === alarmSessionId) stopAlarmRingtone();
                 return;
             }
             rings += 1;
@@ -136,41 +139,59 @@ export function startAlarmRingtone(maxRings = 15) {
         const audio = new Audio(RINGTONE_REMINDER_URL);
         audio.loop = true;
         audio.volume = 0.95;
-        activeMp3Audio = audio;
+        activeAudioInstances.add(audio);
 
         const safetyTimer = window.setTimeout(() => {
-            stopAlarmRingtone();
+            if (mySessionId === alarmSessionId) {
+                stopAlarmRingtone();
+            }
         }, maxRings * 1800);
 
         audio.addEventListener('ended', () => window.clearTimeout(safetyTimer), { once: true });
 
         audio.play()
             .then(() => {
+                // If Stop Alarm was clicked while audio was still buffering, kill it immediately
+                if (mySessionId !== alarmSessionId) {
+                    try {
+                        audio.pause();
+                        audio.currentTime = 0;
+                        audio.src = '';
+                    } catch { }
+                    activeAudioInstances.delete(audio);
+                    window.clearTimeout(safetyTimer);
+                    return;
+                }
                 triggerVibration();
                 alarmIntervalId = safetyTimer;
             })
             .catch(() => {
                 window.clearTimeout(safetyTimer);
-                activeMp3Audio = null;
+                activeAudioInstances.delete(audio);
                 startSynthLoop();
             });
     } catch {
-        activeMp3Audio = null;
         startSynthLoop();
     }
 }
 
 /** Immediately stop any active repeating alarm ringtone (MP3 or synth). */
 export function stopAlarmRingtone() {
-    if (activeMp3Audio) {
+    alarmSessionId += 1;
+
+    activeAudioInstances.forEach((audio) => {
         try {
-            activeMp3Audio.pause();
-            activeMp3Audio.currentTime = 0;
+            audio.loop = false;
+            audio.pause();
+            audio.currentTime = 0;
+            audio.src = '';
+            audio.load();
         } catch {
             // Ignore
         }
-        activeMp3Audio = null;
-    }
+    });
+    activeAudioInstances.clear();
+
     if (alarmIntervalId !== null) {
         window.clearInterval(alarmIntervalId);
         window.clearTimeout(alarmIntervalId);
