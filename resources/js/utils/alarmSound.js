@@ -9,7 +9,8 @@ let audioCtx = null;
 let alarmIntervalId = null;
 let activeMp3Audio = null;
 
-const RINGTONE_MP3_URL = '/audio/ringtone.wav';
+const RINGTONE_NOTIF_URL = '/audio/ringtone.wav';
+const RINGTONE_REMINDER_URL = '/audio/reminder-alarm.mp3';
 
 function getAudioContext() {
     if (typeof window === 'undefined') return null;
@@ -87,12 +88,12 @@ function playSynthPhrase() {
     });
 }
 
-/** Play one ringtone phrase (MP3 if available, otherwise Web Audio synth fallback). */
+/** Play one notification sound (WAV if available, otherwise Web Audio synth fallback). */
 export function playAlarmChime() {
     if (typeof window === 'undefined') return;
 
     try {
-        const audio = new Audio(RINGTONE_MP3_URL);
+        const audio = new Audio(RINGTONE_NOTIF_URL);
         audio.volume = 0.9;
         audio.play().catch(() => {
             playSynthPhrase();
@@ -132,7 +133,7 @@ export function startAlarmRingtone(maxRings = 15) {
     };
 
     try {
-        const audio = new Audio(RINGTONE_MP3_URL);
+        const audio = new Audio(RINGTONE_REMINDER_URL);
         audio.loop = true;
         audio.volume = 0.95;
         activeMp3Audio = audio;
