@@ -3,10 +3,10 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { getCurrentUser, logoutUser, getReservations } from '@/mockData';
 import Toast from '@/Components/Toast';
 import { unlockAlarmAudio, playAlarmChime } from '@/utils/alarmSound';
-import { registerServiceWorker, requestNotificationPermission, showSystemNotification } from '@/utils/pushNotifications';
+import { registerServiceWorker, requestNotificationPermission, subscribeToWebPush, showSystemNotification } from '@/utils/pushNotifications';
 
 export default function AdminLayout({ children, title }) {
-    const { auth } = usePage().props;
+    const { auth, vapidPublicKey } = usePage().props;
     const user = auth?.user || getCurrentUser() || { id: 1, name: 'Admin User', email: 'admin@playza.com', role: 'admin' };
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -52,10 +52,14 @@ export default function AdminLayout({ children, title }) {
 
     // Register Service Worker & unlock audio/notification permission on first user gesture
     useEffect(() => {
-        registerServiceWorker();
+        registerServiceWorker().then(() => {
+            if (vapidPublicKey) {
+                subscribeToWebPush(vapidPublicKey);
+            }
+        });
         const handleUnlock = () => {
             unlockAlarmAudio();
-            requestNotificationPermission();
+            requestNotificationPermission(vapidPublicKey);
         };
         window.addEventListener('pointerdown', handleUnlock, { once: true });
         window.addEventListener('keydown', handleUnlock, { once: true });
@@ -63,7 +67,7 @@ export default function AdminLayout({ children, title }) {
             window.removeEventListener('pointerdown', handleUnlock);
             window.removeEventListener('keydown', handleUnlock);
         };
-    }, []);
+    }, [vapidPublicKey]);
 
     // Real-time Pusher listener for Admin alerts (new registrations, bookings, cancellations)
     useEffect(() => {

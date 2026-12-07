@@ -81,6 +81,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'vapidPublicKey' => config('webpush.vapid.public_key'),
             'auth' => [
                 'user' => $user,
                 'unreadNotificationsCount' => $unreadCount,

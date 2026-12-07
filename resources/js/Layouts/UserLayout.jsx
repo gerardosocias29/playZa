@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
 import { unlockAlarmAudio, playAlarmChime, startAlarmRingtone, stopAlarmRingtone } from '@/utils/alarmSound';
-import { registerServiceWorker, requestNotificationPermission, showSystemNotification } from '@/utils/pushNotifications';
+import { registerServiceWorker, requestNotificationPermission, subscribeToWebPush, showSystemNotification } from '@/utils/pushNotifications';
 
 export default function UserLayout({ children, title, onOpenAvailabilityModal }) {
-    const { auth, flash = {} } = usePage().props;
+    const { auth, flash = {}, vapidPublicKey } = usePage().props;
     const user = auth?.user || { id: 0, name: 'Guest User', email: 'user@playza.com', role: 'user' };
     const [unreadCount, setUnreadCount] = useState(auth?.unreadNotificationsCount ?? 0);
     const [activeAlarmReminder, setActiveAlarmReminder] = useState(null);
@@ -31,10 +31,14 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
 
     // Register Service Worker & unlock Web Audio / Notification permission on first user gesture
     useEffect(() => {
-        registerServiceWorker();
+        registerServiceWorker().then(() => {
+            if (vapidPublicKey) {
+                subscribeToWebPush(vapidPublicKey);
+            }
+        });
         const handleUnlock = () => {
             unlockAlarmAudio();
-            requestNotificationPermission();
+            requestNotificationPermission(vapidPublicKey);
         };
         window.addEventListener('pointerdown', handleUnlock, { once: true });
         window.addEventListener('keydown', handleUnlock, { once: true });
@@ -42,7 +46,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
             window.removeEventListener('pointerdown', handleUnlock);
             window.removeEventListener('keydown', handleUnlock);
         };
-    }, []);
+    }, [vapidPublicKey]);
 
     // Poll every 15 seconds for 5-minute start/end session reminders & live unread badge
     useEffect(() => {
@@ -155,6 +159,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
         setActiveAlarmReminder(null);
         setUnreadCount((prev) => Math.max(0, prev - 1));
         if (reminder?.id) {
+            router.patch(`/notifications/${reminder.id}/read`, {}, { preserveScroll: true, preserveState: true });
             window.axios
                 .patch(`/notifications/${reminder.id}/read`)
                 .catch(() => {});

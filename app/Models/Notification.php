@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\UserNotificationCreated;
+use App\Services\WebPushService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,9 @@ class Notification extends Model
                     Log::warning('Pusher broadcast failed: ' . $e->getMessage());
                 }
             }
+
+            // Also send W3C Web Push (wakes Service Worker even when browser is closed)
+            WebPushService::sendForNotification($notification);
         });
     }
 
