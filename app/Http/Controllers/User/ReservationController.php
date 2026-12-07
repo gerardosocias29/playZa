@@ -226,6 +226,18 @@ class ReservationController extends Controller
             'message' => "Your reservation request for {$facility->name} on {$when} ({$validated['start_time']} - {$validated['end_time']}) has been submitted and is pending admin approval.",
         ]);
 
+        // Notify all admins in real time
+        $requesterName = Auth::user()?->name ?? 'A user';
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,
+                'reservation_id' => $reservation->id,
+                'type' => 'reservation_request',
+                'message' => "{$requesterName} requested {$facility->name} on {$when} ({$validated['start_time']} - {$validated['end_time']}).",
+            ]);
+        }
+
         return back()->with('message', 'Reservation request submitted successfully! Pending admin approval.');
     }
 

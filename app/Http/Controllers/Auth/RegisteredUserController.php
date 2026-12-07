@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,16 @@ class RegisteredUserController extends Controller
         ]);
 
         event(new Registered($user));
+
+        // Notify all admins in real time (triggers Pusher + notification bell)
+        $admins = User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,
+                'type' => 'registration',
+                'message' => "{$user->name} ({$user->email}) registered and is awaiting approval.",
+            ]);
+        }
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([

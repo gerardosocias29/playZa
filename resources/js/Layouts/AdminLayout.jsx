@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { getCurrentUser, logoutUser, getReservations } from '@/mockData';
 import Toast from '@/Components/Toast';
+import { unlockAlarmAudio, playAlarmChime } from '@/utils/alarmSound';
 
 export default function AdminLayout({ children, title }) {
     const { auth } = usePage().props;
@@ -47,6 +48,37 @@ export default function AdminLayout({ children, title }) {
 
     const adminNotifications = auth?.adminNotifications || [];
     const unreadAdminNotifsCount = adminNotifications.filter(n => !n.is_read).length;
+
+    // Unlock audio on first user gesture
+    useEffect(() => {
+        const handleUnlock = () => unlockAlarmAudio();
+        window.addEventListener('pointerdown', handleUnlock, { once: true });
+        window.addEventListener('keydown', handleUnlock, { once: true });
+        return () => {
+            window.removeEventListener('pointerdown', handleUnlock);
+            window.removeEventListener('keydown', handleUnlock);
+        };
+    }, []);
+
+    // Real-time Pusher listener for Admin alerts (new registrations, bookings, cancellations)
+    useEffect(() => {
+        if (!auth?.user?.id || auth.user.role !== 'admin') return;
+
+        let echoChannel = null;
+        if (window.Echo) {
+            echoChannel = window.Echo.private(`App.Models.User.${auth.user.id}`);
+            echoChannel.listen('.notification.created', () => {
+                playAlarmChime();
+                router.reload({ preserveScroll: true, preserveState: true });
+            });
+        }
+
+        return () => {
+            if (echoChannel) {
+                window.Echo.leave(`App.Models.User.${auth.user.id}`);
+            }
+        };
+    }, [auth?.user?.id]);
 
     const handleToggleNotifications = () => {
         const nextState = !isNotificationOpen;
@@ -265,19 +297,37 @@ export default function AdminLayout({ children, title }) {
                                                 <span className="block text-[10px] text-slate-500 mt-1 truncate">{alert.userName} &bull; {alert.facilityName}</span>
                                             </Link>
                                         ))}
-                                        {adminNotifications.map(notif => (
-                                            <Link
-                                                key={`notif-${notif.id}`}
-                                                href="/admin/reservations"
-                                                onClick={() => setIsNotificationOpen(false)}
-                                                className={`block px-4 py-3 hover:bg-slate-50 text-left transition-colors ${!notif.is_read ? 'bg-rose-50/40' : ''}`}
-                                            >
-                                                <span className="block text-xs font-semibold text-rose-700">
-                                                    {notif.type === 'cancellation' ? 'Reservation Cancelled' : 'Booking Update'}
-                                                </span>
-                                                <span className="block text-[11px] text-slate-600 mt-0.5 leading-snug">{notif.message}</span>
-                                            </Link>
-                                        ))}
+                                        {adminNotifications.map(notif => {
+                                            const isRegistration = notif.type === 'registration';
+                                            const isCancellation = notif.type === 'cancellation';
+                                            const targetHref = isRegistration ? '/admin/users' : '/admin/reservations';
+                                            const titleText = isRegistration
+                                                ? 'New User Registration'
+                                                : isCancellation
+                                                    ? 'Reservation Cancelled'
+                                                    : notif.type === 'reservation_request'
+                                                        ? 'New Reservation Request'
+                                                        : 'Booking Update';
+                                            const titleColor = isCancellation
+                                                ? 'text-rose-700'
+                                                : isRegistration
+                                                    ? 'text-indigo-700'
+                                                    : 'text-[#0077CC]';
+
+                                            return (
+                                                <Link
+                                                    key={`notif-${notif.id}`}
+                                                    href={targetHref}
+                                                    onClick={() => setIsNotificationOpen(false)}
+                                                    className={`block px-4 py-3 hover:bg-slate-50 text-left transition-colors ${!notif.is_read ? 'bg-indigo-50/40' : ''}`}
+                                                >
+                                                    <span className={`block text-xs font-semibold ${titleColor}`}>
+                                                        {titleText}
+                                                    </span>
+                                                    <span className="block text-[11px] text-slate-600 mt-0.5 leading-snug">{notif.message}</span>
+                                                </Link>
+                                            );
+                                        })}
                                         {recentAlerts.length === 0 && adminNotifications.length === 0 && (
                                             <div className="px-4 py-6 text-center text-xs text-slate-400">
                                                 No recent alerts or pending bookings.
