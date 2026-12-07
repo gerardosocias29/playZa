@@ -19,49 +19,76 @@ function getAudioContext() {
     return audioCtx;
 }
 
-/** Call on first user click/tap so browser autoplay allows scheduled alarm chimes. */
+/** Call on first user click/tap so browser autoplay allows scheduled alarm ringtones. */
 export function unlockAlarmAudio() {
     const ctx = getAudioContext();
-    if (ctx && ctx.state === 'suspended') {
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
+    }
+    try {
+        // Play a 1-sample silent buffer to reliably unlock iOS Safari & Android Chrome audio
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+    } catch {
+        // Ignore unlock errors
     }
 }
 
-/** Play a single pleasant 3-note ascending ringtone chime. */
+/** Play one full melodic smartphone-style ringtone phrase (marimba + overtone). */
 export function playAlarmChime() {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    // Ascending chime: C6 (1046.5Hz) -> E6 (1318.5Hz) -> G6 (1567.98Hz) -> C7 (2093Hz)
-    const notes = [
-        { freq: 1046.5, start: 0.0, duration: 0.16 },
-        { freq: 1318.5, start: 0.16, duration: 0.16 },
-        { freq: 1567.98, start: 0.32, duration: 0.18 },
-        { freq: 2093.0, start: 0.52, duration: 0.35 },
+    // Bouncy smartphone ringtone melody (E5 - G#5 - B5 - E6 - B5 - G#5 - E6)
+    const melody = [
+        { freq: 659.25, start: 0.00, duration: 0.13 },
+        { freq: 830.61, start: 0.13, duration: 0.13 },
+        { freq: 987.77, start: 0.26, duration: 0.13 },
+        { freq: 1318.51, start: 0.40, duration: 0.22 },
+        { freq: 987.77, start: 0.66, duration: 0.13 },
+        { freq: 830.61, start: 0.80, duration: 0.13 },
+        { freq: 1318.51, start: 0.94, duration: 0.36 },
     ];
 
-    notes.forEach(({ freq, start, duration }) => {
-        const osc = ctx.createOscillator();
+    melody.forEach(({ freq, start, duration }) => {
+        // Fundamental tone (warm marimba-like sine/triangle blend)
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const gain = ctx.createGain();
 
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + start);
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now + start);
+
+        // Subtle bright harmonic overtone for phone-speaker clarity
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, now + start);
+
+        const overtoneGain = ctx.createGain();
+        overtoneGain.gain.setValueAtTime(0.18, now + start);
 
         gain.gain.setValueAtTime(0.001, now + start);
-        gain.gain.exponentialRampToValueAtTime(0.28, now + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.35, now + start + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
 
-        osc.connect(gain);
+        osc1.connect(gain);
+        osc2.connect(overtoneGain);
+        overtoneGain.connect(gain);
         gain.connect(ctx.destination);
 
-        osc.start(now + start);
-        osc.stop(now + start + duration + 0.02);
+        osc1.start(now + start);
+        osc2.start(now + start);
+        osc1.stop(now + start + duration + 0.03);
+        osc2.stop(now + start + duration + 0.03);
     });
 }
 
-/** Start a repeating ringtone alarm (plays up to maxRings times or until stopped). */
-export function startAlarmRingtone(maxRings = 5) {
+/** Start a repeating phone-style ringtone alarm (rings until stopped or maxRings reached). */
+export function startAlarmRingtone(maxRings = 15) {
     stopAlarmRingtone();
     let rings = 0;
 
@@ -72,10 +99,18 @@ export function startAlarmRingtone(maxRings = 5) {
         }
         rings += 1;
         playAlarmChime();
+
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try {
+                navigator.vibrate([250, 100, 250, 100, 350]);
+            } catch {
+                // Ignore vibration errors on unsupported browsers
+            }
+        }
     };
 
     ring();
-    alarmIntervalId = window.setInterval(ring, 2200);
+    alarmIntervalId = window.setInterval(ring, 1800);
 }
 
 /** Immediately stop any active repeating alarm ringtone. */
@@ -83,5 +118,12 @@ export function stopAlarmRingtone() {
     if (alarmIntervalId !== null) {
         window.clearInterval(alarmIntervalId);
         alarmIntervalId = null;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+            navigator.vibrate(0);
+        } catch {
+            // Ignore
+        }
     }
 }

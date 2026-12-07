@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
-import { unlockAlarmAudio, startAlarmRingtone, stopAlarmRingtone } from '@/utils/alarmSound';
+import { unlockAlarmAudio, playAlarmChime, startAlarmRingtone, stopAlarmRingtone } from '@/utils/alarmSound';
 
 export default function UserLayout({ children, title, onOpenAvailabilityModal }) {
     const { auth, flash = {} } = usePage().props;
@@ -16,6 +16,7 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
 
     const notificationRef = useRef(null);
     const profileRef = useRef(null);
+    const prevUnreadRef = useRef(auth?.unreadNotificationsCount ?? 0);
 
     // Sync unreadCount when Inertia props update
     useEffect(() => {
@@ -73,7 +74,13 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                 if (fresh) {
                     markRungId(fresh.id);
                     setActiveAlarmReminder(fresh);
-                    startAlarmRingtone(5);
+                    startAlarmRingtone(15);
+                } else if (typeof data.unreadCount === 'number' && data.unreadCount > prevUnreadRef.current) {
+                    playAlarmChime();
+                }
+
+                if (typeof data.unreadCount === 'number') {
+                    prevUnreadRef.current = data.unreadCount;
                 }
             } catch {
                 // Ignore transient network errors during polling
@@ -323,6 +330,17 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                                                     Mark all read
                                                 </button>
                                             )}
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    unlockAlarmAudio();
+                                                    playAlarmChime();
+                                                }}
+                                                className="text-[10px] text-slate-500 hover:text-[#0077CC] font-semibold cursor-pointer"
+                                                title="Test ringtone sound"
+                                            >
+                                                Test Ringtone
+                                            </button>
                                             <Link
                                                 href="/notifications"
                                                 onClick={() => setIsNotificationOpen(false)}
