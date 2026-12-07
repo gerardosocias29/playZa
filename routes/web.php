@@ -50,6 +50,17 @@ Route::get('/images/{filename}', function (string $filename) {
     ]);
 })->where('filename', '[A-Za-z0-9._-]+');
 
+Route::get('/audio/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    $path = public_path('audio/' . $safeName);
+    if (!file_exists($path)) {
+        abort(404);
+    }
+    return response()->file($path, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('filename', '[A-Za-z0-9._-]+');
+
 // Protected Admin Routes
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

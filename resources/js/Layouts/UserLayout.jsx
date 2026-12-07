@@ -89,9 +89,37 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
 
         checkReminders();
         const interval = window.setInterval(checkReminders, 15000);
+
+        // Real-time Pusher listener (instant delivery when BROADCAST_CONNECTION=pusher)
+        let echoChannel = null;
+        if (window.Echo) {
+            echoChannel = window.Echo.private(`App.Models.User.${auth.user.id}`);
+            echoChannel.listen('.notification.created', (payload) => {
+                const notif = payload?.notification;
+                if (!notif) return;
+
+                setUnreadCount((prev) => prev + 1);
+                prevUnreadRef.current += 1;
+
+                if (notif.type === 'reminder_start' || notif.type === 'reminder_end') {
+                    const rungIds = getRungIds();
+                    if (!rungIds.includes(notif.id)) {
+                        markRungId(notif.id);
+                        setActiveAlarmReminder(notif);
+                        startAlarmRingtone(15);
+                    }
+                } else {
+                    playAlarmChime();
+                }
+            });
+        }
+
         return () => {
             cancelled = true;
             window.clearInterval(interval);
+            if (echoChannel) {
+                window.Echo.leave(`App.Models.User.${auth.user.id}`);
+            }
             stopAlarmRingtone();
         };
     }, [auth?.user?.id]);

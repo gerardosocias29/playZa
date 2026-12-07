@@ -1,10 +1,15 @@
 /**
- * Web Audio API ringtone / alarm synthesizer for 5-minute session reminders.
- * Works across all modern desktop & mobile browsers without external MP3 files.
+ * Ringtone / alarm audio player for 5-minute session reminders & notifications.
+ *
+ * Plays `/audio/ringtone.wav` if present in `public/audio/ringtone.wav`,
+ * and automatically falls back to a built-in Web Audio API smartphone ringtone.
  */
 
 let audioCtx = null;
 let alarmIntervalId = null;
+let activeMp3Audio = null;
+
+const RINGTONE_MP3_URL = '/audio/ringtone.wav';
 
 function getAudioContext() {
     if (typeof window === 'undefined') return null;
@@ -22,29 +27,27 @@ function getAudioContext() {
 /** Call on first user click/tap so browser autoplay allows scheduled alarm ringtones. */
 export function unlockAlarmAudio() {
     const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-    }
-    try {
-        // Play a 1-sample silent buffer to reliably unlock iOS Safari & Android Chrome audio
-        const buffer = ctx.createBuffer(1, 1, 22050);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(ctx.destination);
-        source.start(0);
-    } catch {
-        // Ignore unlock errors
+    if (ctx) {
+        if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+        try {
+            const buffer = ctx.createBuffer(1, 1, 22050);
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(ctx.destination);
+            source.start(0);
+        } catch {
+            // Ignore unlock errors
+        }
     }
 }
 
-/** Play one full melodic smartphone-style ringtone phrase (marimba + overtone). */
-export function playAlarmChime() {
+function playSynthPhrase() {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    // Bouncy smartphone ringtone melody (E5 - G#5 - B5 - E6 - B5 - G#5 - E6)
     const melody = [
         { freq: 659.25, start: 0.00, duration: 0.13 },
         { freq: 830.61, start: 0.13, duration: 0.13 },
@@ -56,19 +59,16 @@ export function playAlarmChime() {
     ];
 
     melody.forEach(({ freq, start, duration }) => {
-        // Fundamental tone (warm marimba-like sine/triangle blend)
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const gain = ctx.createGain();
+        const overtoneGain = ctx.createGain();
 
         osc1.type = 'sine';
         osc1.frequency.setValueAtTime(freq, now + start);
 
-        // Subtle bright harmonic overtone for phone-speaker clarity
         osc2.type = 'triangle';
         osc2.frequency.setValueAtTime(freq * 2, now + start);
-
-        const overtoneGain = ctx.createGain();
         overtoneGain.gain.setValueAtTime(0.18, now + start);
 
         gain.gain.setValueAtTime(0.001, now + start);
@@ -87,36 +87,92 @@ export function playAlarmChime() {
     });
 }
 
-/** Start a repeating phone-style ringtone alarm (rings until stopped or maxRings reached). */
+/** Play one ringtone phrase (MP3 if available, otherwise Web Audio synth fallback). */
+export function playAlarmChime() {
+    if (typeof window === 'undefined') return;
+
+    try {
+        const audio = new Audio(RINGTONE_MP3_URL);
+        audio.volume = 0.9;
+        audio.play().catch(() => {
+            playSynthPhrase();
+        });
+    } catch {
+        playSynthPhrase();
+    }
+}
+
+/** Start a repeating ringtone alarm (MP3 loop if available, else Web Audio synth loop). */
 export function startAlarmRingtone(maxRings = 15) {
     stopAlarmRingtone();
-    let rings = 0;
 
-    const ring = () => {
-        if (rings >= maxRings) {
-            stopAlarmRingtone();
-            return;
-        }
-        rings += 1;
-        playAlarmChime();
-
+    const triggerVibration = () => {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             try {
                 navigator.vibrate([250, 100, 250, 100, 350]);
             } catch {
-                // Ignore vibration errors on unsupported browsers
+                // Ignore
             }
         }
     };
 
-    ring();
-    alarmIntervalId = window.setInterval(ring, 1800);
+    const startSynthLoop = () => {
+        let rings = 0;
+        const ring = () => {
+            if (rings >= maxRings) {
+                stopAlarmRingtone();
+                return;
+            }
+            rings += 1;
+            playSynthPhrase();
+            triggerVibration();
+        };
+        ring();
+        alarmIntervalId = window.setInterval(ring, 1800);
+    };
+
+    try {
+        const audio = new Audio(RINGTONE_MP3_URL);
+        audio.loop = true;
+        audio.volume = 0.95;
+        activeMp3Audio = audio;
+
+        const safetyTimer = window.setTimeout(() => {
+            stopAlarmRingtone();
+        }, maxRings * 1800);
+
+        audio.addEventListener('ended', () => window.clearTimeout(safetyTimer), { once: true });
+
+        audio.play()
+            .then(() => {
+                triggerVibration();
+                alarmIntervalId = safetyTimer;
+            })
+            .catch(() => {
+                window.clearTimeout(safetyTimer);
+                activeMp3Audio = null;
+                startSynthLoop();
+            });
+    } catch {
+        activeMp3Audio = null;
+        startSynthLoop();
+    }
 }
 
-/** Immediately stop any active repeating alarm ringtone. */
+/** Immediately stop any active repeating alarm ringtone (MP3 or synth). */
 export function stopAlarmRingtone() {
+    if (activeMp3Audio) {
+        try {
+            activeMp3Audio.pause();
+            activeMp3Audio.currentTime = 0;
+        } catch {
+            // Ignore
+        }
+        activeMp3Audio = null;
+    }
     if (alarmIntervalId !== null) {
         window.clearInterval(alarmIntervalId);
+        window.clearTimeout(alarmIntervalId);
         alarmIntervalId = null;
     }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
