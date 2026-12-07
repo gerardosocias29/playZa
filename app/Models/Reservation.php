@@ -40,6 +40,93 @@ class Reservation extends Model
         ];
     }
 
+    /**
+     * Dispatch 5-minute start and end session reminders for today's approved bookings.
+     * Safe to call repeatedly — deduplicated per reservation, type, and day.
+     */
+    public static function dispatchUpcomingReminders(?int $userId = null): array
+    {
+        $now = Carbon::now('Asia/Manila');
+        $todayStr = $now->toDateString();
+
+        $query = static::with(['facility'])
+            ->where('status', 'approved')
+            ->whereDate('reservation_date', '<=', $todayStr)
+            ->whereDate(DB::raw('COALESCE(end_date, reservation_date)'), '>=', $todayStr);
+
+        if ($userId !== null) {
+            $query->where('user_id', $userId);
+        }
+
+        $reservations = $query->get();
+        $created = [];
+
+        foreach ($reservations as $res) {
+            if (!$res->user_id || !$res->start_time || !$res->end_time) {
+                continue;
+            }
+
+            $facilityName = $res->facility?->name ?? 'Facility';
+
+            try {
+                $startAt = Carbon::parse($todayStr . ' ' . $res->start_time, 'Asia/Manila');
+                $endAt = Carbon::parse($todayStr . ' ' . $res->end_time, 'Asia/Manila');
+                if ($endAt->lte($startAt)) {
+                    $endAt->addDay();
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+
+            $startLabel = $startAt->format('g:i A');
+            $endLabel = $endAt->format('g:i A');
+
+            // 1. 5 minutes BEFORE session STARTS (for upcoming user)
+            $secsToStart = $now->diffInSeconds($startAt, false);
+            if ($secsToStart > 0 && $secsToStart <= 300) {
+                $exists = Notification::where('user_id', $res->user_id)
+                    ->where('reservation_id', $res->id)
+                    ->where('type', 'reminder_start')
+                    ->whereDate('created_at', $todayStr)
+                    ->exists();
+
+                if (!$exists) {
+                    $minsLeft = max(1, (int) ceil($secsToStart / 60));
+                    $created[] = Notification::create([
+                        'user_id' => $res->user_id,
+                        'reservation_id' => $res->id,
+                        'type' => 'reminder_start',
+                        'message' => "Heads up! Your session at {$facilityName} starts in {$minsLeft} minute" . ($minsLeft === 1 ? '' : 's') . " (at {$startLabel}). Please get ready!",
+                        'is_read' => false,
+                    ]);
+                }
+            }
+
+            // 2. 5 minutes BEFORE session ENDS (for current active user)
+            $secsToEnd = $now->diffInSeconds($endAt, false);
+            if ($secsToEnd > 0 && $secsToEnd <= 300) {
+                $exists = Notification::where('user_id', $res->user_id)
+                    ->where('reservation_id', $res->id)
+                    ->where('type', 'reminder_end')
+                    ->whereDate('created_at', $todayStr)
+                    ->exists();
+
+                if (!$exists) {
+                    $minsLeft = max(1, (int) ceil($secsToEnd / 60));
+                    $created[] = Notification::create([
+                        'user_id' => $res->user_id,
+                        'reservation_id' => $res->id,
+                        'type' => 'reminder_end',
+                        'message' => "Time check! Your session at {$facilityName} ends in {$minsLeft} minute" . ($minsLeft === 1 ? '' : 's') . " (at {$endLabel}). Please wrap up so the next players can start on time.",
+                        'is_read' => false,
+                    ]);
+                }
+            }
+        }
+
+        return $created;
+    }
+
     protected $fillable = [
         'user_id',
         'facility_id',

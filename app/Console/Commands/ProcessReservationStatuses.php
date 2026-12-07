@@ -61,6 +61,9 @@ class ProcessReservationStatuses extends Command
 
         $this->info("Processed statuses: {$completedCount} marked as completed/Done, {$expiredCount} pending marked as expired/cancelled.");
 
+        $reminders = Reservation::dispatchUpcomingReminders();
+        $this->info('Dispatched ' . count($reminders) . ' upcoming 5-minute session reminder(s).');
+
         return Command::SUCCESS;
     }
 }

@@ -104,6 +104,7 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::patch('/reservations/{reservation}/cancel', [UserReservationController::class, 'cancel'])->name('reservations.cancel');
 
     Route::get('/notifications', [UserNotificationController::class, 'index'])->name('notifications');
+    Route::get('/notifications/poll', [UserNotificationController::class, 'poll'])->name('notifications.poll');
     Route::patch('/notifications/{notification}/read', [UserNotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [UserNotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 

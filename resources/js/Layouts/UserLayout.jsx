@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
+import { unlockAlarmAudio, startAlarmRingtone, stopAlarmRingtone } from '@/utils/alarmSound';
 
 export default function UserLayout({ children, title, onOpenAvailabilityModal }) {
     const { auth, flash = {} } = usePage().props;
     const user = auth?.user || { id: 0, name: 'Guest User', email: 'user@playza.com', role: 'user' };
-    const unreadCount = auth?.unreadNotificationsCount ?? 0;
+    const [unreadCount, setUnreadCount] = useState(auth?.unreadNotificationsCount ?? 0);
+    const [activeAlarmReminder, setActiveAlarmReminder] = useState(null);
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -13,6 +16,87 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
 
     const notificationRef = useRef(null);
     const profileRef = useRef(null);
+
+    // Sync unreadCount when Inertia props update
+    useEffect(() => {
+        setUnreadCount(auth?.unreadNotificationsCount ?? 0);
+    }, [auth?.unreadNotificationsCount]);
+
+    // Unlock Web Audio API on first user gesture so scheduled 5-min alarms can ring cleanly
+    useEffect(() => {
+        const handleUnlock = () => unlockAlarmAudio();
+        window.addEventListener('pointerdown', handleUnlock, { once: true });
+        window.addEventListener('keydown', handleUnlock, { once: true });
+        return () => {
+            window.removeEventListener('pointerdown', handleUnlock);
+            window.removeEventListener('keydown', handleUnlock);
+        };
+    }, []);
+
+    // Poll every 15 seconds for 5-minute start/end session reminders & live unread badge
+    useEffect(() => {
+        if (!auth?.user || auth.user.role !== 'user') return;
+
+        let cancelled = false;
+        const getRungIds = () => {
+            try {
+                return JSON.parse(sessionStorage.getItem('playza_rung_reminders') || '[]');
+            } catch {
+                return [];
+            }
+        };
+        const markRungId = (id) => {
+            try {
+                const next = Array.from(new Set([...getRungIds(), id]));
+                sessionStorage.setItem('playza_rung_reminders', JSON.stringify(next));
+            } catch { }
+        };
+
+        const checkReminders = async () => {
+            try {
+                const res = await fetch('/notifications/poll', {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                if (!res.ok || cancelled) return;
+                const data = await res.json();
+                if (cancelled) return;
+
+                if (typeof data.unreadCount === 'number') {
+                    setUnreadCount(data.unreadCount);
+                }
+
+                const reminders = Array.isArray(data.activeReminders) ? data.activeReminders : [];
+                const rungIds = getRungIds();
+                const fresh = reminders.find((r) => !rungIds.includes(r.id));
+
+                if (fresh) {
+                    markRungId(fresh.id);
+                    setActiveAlarmReminder(fresh);
+                    startAlarmRingtone(5);
+                }
+            } catch {
+                // Ignore transient network errors during polling
+            }
+        };
+
+        checkReminders();
+        const interval = window.setInterval(checkReminders, 15000);
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            stopAlarmRingtone();
+        };
+    }, [auth?.user?.id]);
+
+    const handleDismissAlarm = () => {
+        stopAlarmRingtone();
+        const reminder = activeAlarmReminder;
+        setActiveAlarmReminder(null);
+        if (reminder?.id) {
+            router.patch(`/notifications/${reminder.id}/read`, {}, { preserveScroll: true, preserveState: true });
+        }
+    };
 
     // Click outside listener for dropdowns
     useEffect(() => {
@@ -344,6 +428,72 @@ export default function UserLayout({ children, title, onOpenAvailabilityModal })
                 </main>
             </div>
             <Toast />
+
+            {/* Live 5-Minute Session Reminder Alarm Popup */}
+            {activeAlarmReminder && createPortal(
+                <div className="fixed top-4 right-4 left-4 sm:left-auto z-[110] sm:w-96 animate-bounce-once">
+                    <div
+                        className={`rounded-2xl shadow-2xl border-2 p-4 sm:p-5 bg-white ${
+                            activeAlarmReminder.type === 'reminder_end'
+                                ? 'border-amber-400'
+                                : 'border-[#0077CC]'
+                        }`}
+                    >
+                        <div className="flex items-start gap-3">
+                            <div
+                                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 animate-pulse ${
+                                    activeAlarmReminder.type === 'reminder_end'
+                                        ? 'bg-amber-100 text-amber-700'
+                                        : 'bg-[#0077CC]/15 text-[#0077CC]'
+                                }`}
+                            >
+                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2.5}
+                                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                                    />
+                                </svg>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <span
+                                    className={`inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full mb-1 ${
+                                        activeAlarmReminder.type === 'reminder_end'
+                                            ? 'bg-amber-100 text-amber-800'
+                                            : 'bg-blue-100 text-[#0077CC]'
+                                    }`}
+                                >
+                                    {activeAlarmReminder.type === 'reminder_end'
+                                        ? '5 Minutes Remaining'
+                                        : 'Starting in 5 Minutes'}
+                                </span>
+                                <p className="text-xs sm:text-sm font-bold text-[#0b1c30] leading-snug">
+                                    {activeAlarmReminder.message}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-end gap-2">
+                            <Link
+                                href="/notifications"
+                                onClick={handleDismissAlarm}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+                            >
+                                View Notifications
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={handleDismissAlarm}
+                                className="px-4 py-1.5 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5"
+                            >
+                                Stop Alarm &amp; Got It <span className="text-[#add911]">✓</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 }
