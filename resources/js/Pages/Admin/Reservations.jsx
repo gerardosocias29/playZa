@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { Head, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import AdminReservationCalendar from '@/Components/AdminReservationCalendar';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reservations({ reservations = [], facilities = [], schedules = [] }) {
+    const [viewMode, setViewMode] = useState('table'); // 'table' | 'calendar'
     const [filter, setFilter] = useState('all');
     const [facilityFilter, setFacilityFilter] = useState('all');
     const [search, setSearch] = useState('');
@@ -180,9 +182,52 @@ export default function Reservations({ reservations = [], facilities = [], sched
                                     ))}
                                 </select>
                             </div>
+
+                            {/* Table / Calendar View Toggle */}
+                            <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('table')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 ${
+                                        viewMode === 'table'
+                                            ? 'bg-[#0b1c30] text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-[#0b1c30]'
+                                    }`}
+                                >
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                                    </svg>
+                                    Table
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('calendar')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 ${
+                                        viewMode === 'calendar'
+                                            ? 'bg-[#0b1c30] text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-[#0b1c30]'
+                                    }`}
+                                >
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    Calendar
+                                </button>
+                            </div>
                         </div>
                     </div>
 
+                    {viewMode === 'calendar' ? (
+                        <AdminReservationCalendar
+                            reservations={filteredReservations}
+                            onApprove={handleApprove}
+                            onReject={handleReject}
+                            onComplete={handleComplete}
+                            onNoShow={handleNoShow}
+                            onCancel={handleCancel}
+                        />
+                    ) : (
+                    <>
                     {/* Table */}
                     <div className="overflow-x-auto -mx-1 px-1">
                         <table className="w-full min-w-[740px] text-left border-collapse text-xs">
@@ -328,6 +373,8 @@ export default function Reservations({ reservations = [], facilities = [], sched
                             </tbody>
                         </table>
                     </div>
+                    </>
+                    )}
                 </div>
 
                 {/* Tournament / Custom Event Reservation Modal using AvailabilityModal */}

@@ -66,7 +66,7 @@ export default function AvailabilityModal({
     const currentHour = new Date().getHours();
 
     const [mode, setMode] = useState('single');
-    const isRangeEnabled = false;
+    const isRangeEnabled = true;
     const [facilityId, setFacilityId] = useState(initialFacilityId ?? facility?.id ?? null);
     const [startHour, setStartHour] = useState(8);
     const [endAbsHour, setEndAbsHour] = useState(9); // absolute hours from start-day midnight
@@ -508,9 +508,46 @@ export default function AvailabilityModal({
 
                     {/* Calendar */}
                     <div className="p-3 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200">
-                        <span className="block text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-slate-500 mb-3">
-                            Select Date
-                        </span>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                            <span className="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+                                Select Date
+                            </span>
+                            {isRangeEnabled && (
+                                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMode('single');
+                                            setSelection(newSelection(startDate));
+                                        }}
+                                        className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
+                                            mode === 'single'
+                                                ? 'bg-[#0b1c30] text-white shadow-2xs'
+                                                : 'text-slate-600 hover:text-[#0b1c30]'
+                                        }`}
+                                    >
+                                        Single Day
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMode('range');
+                                            setSelection((sel) => ({
+                                                ...newSelection(sel.startDate),
+                                                pendingStart: sel.startDate,
+                                            }));
+                                        }}
+                                        className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
+                                            mode === 'range'
+                                                ? 'bg-[#0b1c30] text-white shadow-2xs'
+                                                : 'text-slate-600 hover:text-[#0b1c30]'
+                                        }`}
+                                    >
+                                        Multiple Days
+                                    </button>
+                                </div>
+                            )}
+                        </div>
 
                         <div className="flex items-center justify-between mb-2.5 gap-2">
                             <button
@@ -548,8 +585,8 @@ export default function AvailabilityModal({
 
                                 const level = dayLevel(cell.dateStr);
                                 const isPast = level === 'past';
-                                const isSelected = cell.dateStr === startDate || cell.dateStr === endDate;
-                                const inRange = false;
+                                const isSelected = cell.dateStr === startDate || (mode === 'range' && cell.dateStr === endDate);
+                                const inRange = mode === 'range' && cell.dateStr > startDate && cell.dateStr < endDate;
                                 const isToday = cell.dateStr === today;
 
                                 let tone = 'text-[#0b1c30] hover:bg-[#0077CC]/10';
@@ -598,17 +635,48 @@ export default function AvailabilityModal({
                             ))}
                         </div>
 
-                        {isRangeEnabled && (
-                            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                        {isRangeEnabled && mode === 'range' && (
+                            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 space-y-2">
                                 <p className="text-[11px] font-bold text-slate-500">
                                     {selectedDates.length === 1
-                                        ? 'Drag across the days, or tap the last day.'
+                                        ? 'Drag across days or tap the end date.'
                                         : `${selectedDates.length} days selected`}
                                 </p>
-                                <p className="text-xs font-black text-[#0b1c30] mt-0.5">
-                                    {prettyDate(startDate)}
-                                    {endDate !== startDate ? ` – ${prettyDate(endDate)}` : ''}
-                                </p>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
+                                            Start Date
+                                        </label>
+                                        <input
+                                            type="date"
+                                            min={today}
+                                            value={startDate}
+                                            onChange={(e) => {
+                                                const nextStart = e.target.value;
+                                                if (!nextStart) return;
+                                                const nextEnd = endDate < nextStart ? nextStart : endDate;
+                                                setSelection({ ...newSelection(nextStart), endDate: nextEnd });
+                                            }}
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#0b1c30]"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
+                                            End Date
+                                        </label>
+                                        <input
+                                            type="date"
+                                            min={startDate}
+                                            value={endDate}
+                                            onChange={(e) => {
+                                                const nextEnd = e.target.value;
+                                                if (!nextEnd || nextEnd < startDate) return;
+                                                setSelection((sel) => ({ ...sel, endDate: nextEnd, pendingStart: null }));
+                                            }}
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#0b1c30]"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </div>
