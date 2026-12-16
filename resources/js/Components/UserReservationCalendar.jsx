@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatDate, formatTime, formatTimeRange } from '@/utils/dateTime';
-import { hourLabel, windowsOnDate } from '@/lib/availability';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -13,6 +12,23 @@ function toYMD(date) {
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+}
+
+function getEventBarClasses(status) {
+    switch (status) {
+        case 'approved':
+            return 'bg-emerald-50 text-emerald-900 border-l-[3px] border-l-emerald-500 border border-emerald-200/70';
+        case 'completed':
+            return 'bg-blue-50 text-blue-900 border-l-[3px] border-l-blue-500 border border-blue-200/70';
+        case 'pending':
+            return 'bg-amber-50 text-amber-900 border-l-[3px] border-l-amber-500 border border-amber-200/70';
+        case 'no_show':
+            return 'bg-slate-800 text-white border-l-[3px] border-l-slate-950 border border-slate-700';
+        case 'rejected':
+            return 'bg-rose-50 text-rose-900 border-l-[3px] border-l-rose-500 border border-rose-200/70';
+        default:
+            return 'bg-slate-100 text-slate-600 border-l-[3px] border-l-slate-400 border border-slate-200';
+    }
 }
 
 function getStatusPillClasses(status) {
@@ -44,32 +60,15 @@ function getStatusLabel(status) {
 
 export default function UserReservationCalendar({
     reservations = [],
-    allReservations = [],
-    facilities = [],
-    schedules = [],
-    currentUserId = null,
-    onBookSlot,
+    onSelectDateToBook,
     onCancel,
 }) {
-    const now = new Date();
     const todayStr = useMemo(() => toYMD(new Date()), []);
-    const currentHour = now.getHours();
-
-    const [viewMonth, setViewMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
+    const [viewMonth, setViewMonth] = useState(() => {
+        const d = new Date();
+        return new Date(d.getFullYear(), d.getMonth(), 1);
+    });
     const [selectedDate, setSelectedDate] = useState(todayStr);
-    const [activeFacilityId, setActiveFacilityId] = useState(() => facilities[0]?.id ?? null);
-
-    useEffect(() => {
-        if (!facilities.length) return;
-        if (!facilities.some((f) => String(f.id) === String(activeFacilityId))) {
-            setActiveFacilityId(facilities[0].id);
-        }
-    }, [facilities, activeFacilityId]);
-
-    const activeFacility = useMemo(
-        () => facilities.find((f) => String(f.id) === String(activeFacilityId)) || facilities[0] || null,
-        [facilities, activeFacilityId]
-    );
 
     const year = viewMonth.getFullYear();
     const month = viewMonth.getMonth();
@@ -135,65 +134,6 @@ export default function UserReservationCalendar({
             .sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
     }, [reservations, selectedDate]);
 
-    const hourlySlots = useMemo(() => {
-        if (!activeFacility) return [];
-        const openH = parseInt((activeFacility.opening_time || '08:00').split(':')[0], 10);
-        const closeHRaw = parseInt((activeFacility.closing_time || '22:00').split(':')[0], 10);
-        const closeH = closeHRaw <= openH ? closeHRaw + 24 : closeHRaw;
-
-        const sourceRes = allReservations.length ? allReservations : reservations;
-        const facIdStr = String(activeFacility.id);
-
-        const dayBookings = [];
-        sourceRes.forEach((r) => {
-            if (String(r.facility_id ?? r.facilityId) !== facIdStr) return;
-            if (!['approved', 'pending', 'completed'].includes(r.status)) return;
-            windowsOnDate(r, selectedDate).forEach((w) => {
-                dayBookings.push({ ...w, reservation: r });
-            });
-        });
-
-        const dayBlocks = [];
-        schedules.forEach((s) => {
-            if (String(s.facility_id ?? s.facilityId) !== facIdStr) return;
-            if (s.status === 'available') return;
-            windowsOnDate({ ...s, reservation_date: s.date }, selectedDate).forEach((w) => {
-                dayBlocks.push({ ...w, schedule: s });
-            });
-        });
-
-        const isPastDate = selectedDate < todayStr;
-        const slots = [];
-        for (let h = openH; h < closeH; h++) {
-            const slotStart = (h % 24) * 60;
-            const slotEnd = slotStart + 60;
-            const overlaps = (w) => w.s < slotEnd && w.e > slotStart;
-
-            const booking = dayBookings.find(overlaps);
-            const block = !booking ? dayBlocks.find(overlaps) : null;
-            const isPastHour = isPastDate || (selectedDate === todayStr && h <= currentHour);
-
-            slots.push({
-                absHour: h,
-                timeLabel: `${hourLabel(h)} – ${hourLabel(h + 1)}`,
-                state: booking ? 'booked' : block ? 'blocked' : isPastHour ? 'past' : 'available',
-                reservation: booking?.reservation || null,
-                schedule: block?.schedule || null,
-            });
-        }
-        return slots;
-    }, [activeFacility, allReservations, reservations, schedules, selectedDate, todayStr, currentHour]);
-
-    const slotCounts = useMemo(() => {
-        let available = 0;
-        let booked = 0;
-        hourlySlots.forEach((s) => {
-            if (s.state === 'available') available += 1;
-            else if (s.state === 'booked') booked += 1;
-        });
-        return { available, booked };
-    }, [hourlySlots]);
-
     const shiftMonth = (delta) => setViewMonth(new Date(year, month + delta, 1));
     const goToToday = () => {
         const d = new Date();
@@ -201,119 +141,153 @@ export default function UserReservationCalendar({
         setSelectedDate(todayStr);
     };
 
+    const handleDateClick = (dateStr) => {
+        setSelectedDate(dateStr);
+        if (dateStr >= todayStr && onSelectDateToBook) {
+            onSelectDateToBook(dateStr);
+        }
+    };
+
     return (
-        <div className="space-y-6">
-            {/* Controls & Legend */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div className="space-y-5">
+            {/* Google-Calendar-style Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
                     <button
                         type="button"
+                        onClick={goToToday}
+                        className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0b1c30] transition-colors shadow-2xs"
+                    >
+                        Today
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => shiftMonth(-1)}
-                        className="h-8 w-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#0b1c30] font-bold flex items-center justify-center transition-colors"
+                        className="h-8 w-8 rounded-full hover:bg-slate-100 text-[#0b1c30] font-bold flex items-center justify-center transition-colors"
                         aria-label="Previous month"
                     >
                         ‹
                     </button>
-                    <h3 className="text-sm sm:text-base font-title font-black text-[#0b1c30] min-w-[140px] text-center">
-                        {MONTHS[month]} {year}
-                    </h3>
                     <button
                         type="button"
                         onClick={() => shiftMonth(1)}
-                        className="h-8 w-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#0b1c30] font-bold flex items-center justify-center transition-colors"
+                        className="h-8 w-8 rounded-full hover:bg-slate-100 text-[#0b1c30] font-bold flex items-center justify-center transition-colors"
                         aria-label="Next month"
                     >
                         ›
                     </button>
-                    <button
-                        type="button"
-                        onClick={goToToday}
-                        className="ml-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0b1c30] transition-colors"
-                    >
-                        Today
-                    </button>
+                    <h3 className="text-base sm:text-lg font-title font-black text-[#0b1c30] ml-1">
+                        {MONTHS[month]} {year}
+                    </h3>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
-                    <span className="inline-flex items-center gap-1 text-emerald-700">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" /> Approved
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Approved
                     </span>
-                    <span className="inline-flex items-center gap-1 text-amber-700">
-                        <span className="h-2 w-2 rounded-full bg-amber-500" /> Pending
+                    <span className="inline-flex items-center gap-1.5 text-amber-700">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> Pending
                     </span>
-                    <span className="inline-flex items-center gap-1 text-blue-700">
-                        <span className="h-2 w-2 rounded-full bg-blue-500" /> Completed
+                    <span className="inline-flex items-center gap-1.5 text-blue-700">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" /> Completed
                     </span>
-                    <span className="inline-flex items-center gap-1 text-rose-700">
-                        <span className="h-2 w-2 rounded-full bg-rose-500" /> Rejected
+                    <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline">
+                        · Click any date to book
                     </span>
                 </div>
             </div>
 
-            {/* Monthly Grid */}
-            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-                <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200">
+            {/* Full Google-Calendar-Style Monthly Grid */}
+            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+                <div className="grid grid-cols-7 bg-slate-50/80 border-b border-slate-200">
                     {DAYS_OF_WEEK.map((d) => (
                         <div
                             key={d}
-                            className="py-2.5 text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500"
+                            className="py-2 text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500"
                         >
                             {d}
                         </div>
                     ))}
                 </div>
 
-                <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
+                <div className="grid grid-cols-7 divide-x divide-y divide-slate-200/80">
                     {calendarCells.map((cell, idx) => {
                         if (!cell) {
-                            return <div key={`blank-${idx}`} className="min-h-[68px] sm:min-h-[104px] bg-slate-50/40" />;
+                            return <div key={`blank-${idx}`} className="min-h-[82px] sm:min-h-[120px] bg-slate-50/40" />;
                         }
 
                         const dayItems = reservationsByDate[cell.dateStr] || [];
                         const isToday = cell.dateStr === todayStr;
                         const isSelected = cell.dateStr === selectedDate;
+                        const isPast = cell.dateStr < todayStr;
 
                         return (
-                            <button
+                            <div
                                 key={cell.dateStr}
-                                type="button"
-                                onClick={() => setSelectedDate(cell.dateStr)}
-                                className={`min-h-[68px] sm:min-h-[104px] p-1.5 sm:p-2 text-left flex flex-col justify-start transition-colors focus:outline-none ${
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleDateClick(cell.dateStr)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleDateClick(cell.dateStr);
+                                    }
+                                }}
+                                className={`group min-h-[82px] sm:min-h-[120px] p-1.5 sm:p-2 text-left flex flex-col justify-start transition-colors cursor-pointer focus:outline-none ${
                                     isSelected
-                                        ? 'bg-[#0077CC]/8 ring-2 ring-inset ring-[#0077CC]'
-                                        : 'hover:bg-slate-50'
+                                        ? 'bg-[#0077CC]/6 ring-2 ring-inset ring-[#0077CC]'
+                                        : isPast
+                                            ? 'bg-slate-50/50 hover:bg-slate-50'
+                                            : 'hover:bg-blue-50/40'
                                 }`}
                             >
-                                <div className="flex items-center justify-between w-full mb-1">
+                                <div className="flex items-center justify-between w-full mb-1.5">
                                     <span
-                                        className={`h-6 w-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
+                                        className={`h-6 w-6 sm:h-7 sm:w-7 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center justify-center ${
                                             isToday
-                                                ? 'bg-[#0b1c30] text-[#add911]'
+                                                ? 'bg-[#0077CC] text-white'
                                                 : isSelected
-                                                    ? 'bg-[#0077CC] text-white'
-                                                    : 'text-slate-700'
+                                                    ? 'bg-[#0b1c30] text-white'
+                                                    : isPast
+                                                        ? 'text-slate-400'
+                                                        : 'text-slate-700'
                                         }`}
                                     >
                                         {cell.day}
                                     </span>
-                                    {dayItems.length > 0 && (
-                                        <span className="sm:hidden px-1.5 py-0.5 rounded-full bg-[#0b1c30] text-white text-[9px] font-extrabold">
-                                            {dayItems.length}
-                                        </span>
-                                    )}
+
+                                    <div className="flex items-center gap-1">
+                                        {dayItems.length > 0 && (
+                                            <span className="sm:hidden px-1.5 py-0.5 rounded-full bg-[#0b1c30] text-white text-[9px] font-extrabold">
+                                                {dayItems.length}
+                                            </span>
+                                        )}
+                                        {!isPast && (
+                                            <span
+                                                className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-[#0077CC]/10 text-[#0077CC] text-[10px] font-extrabold transition-opacity"
+                                                title="Click date to book"
+                                            >
+                                                + Book
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="hidden sm:flex flex-col gap-1 w-full">
                                     {dayItems.slice(0, 3).map((res) => {
                                         const facName = res.facility?.name || 'Facility';
-                                        const shortFac = facName.split(' ')[0];
                                         const timeStr = formatTime(res.start_time);
                                         return (
                                             <div
                                                 key={`${cell.dateStr}-${res.id}`}
-                                                className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold truncate ${getStatusPillClasses(res.status)}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedDate(cell.dateStr);
+                                                }}
+                                                className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold truncate ${getEventBarClasses(res.status)}`}
+                                                title={`${timeStr} · ${facName} (${getStatusLabel(res.status)})`}
                                             >
-                                                {shortFac} · {timeStr}
+                                                {timeStr} {facName}
                                             </div>
                                         );
                                     })}
@@ -323,15 +297,15 @@ export default function UserReservationCalendar({
                                         </span>
                                     )}
                                 </div>
-                            </button>
+                            </div>
                         );
                     })}
                 </div>
             </div>
 
-            {/* Selected Date Details: Time Slots + User Bookings */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+            {/* Selected Date Summary (Your Bookings on Selected Day) */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0077CC]">
                             Selected Date
@@ -340,142 +314,27 @@ export default function UserReservationCalendar({
                             {formatDate(selectedDate)}
                         </h4>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-extrabold text-[#0b1c30]">
-                        {selectedDayReservations.length} Your {selectedDayReservations.length === 1 ? 'Booking' : 'Bookings'}
-                    </span>
+                    <div className="flex items-center gap-2">
+                        {selectedDate >= todayStr && onSelectDateToBook && (
+                            <button
+                                type="button"
+                                onClick={() => onSelectDateToBook(selectedDate)}
+                                className="px-3.5 py-1.5 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-xs font-extrabold transition-colors"
+                            >
+                                + Book This Date
+                            </button>
+                        )}
+                    </div>
                 </div>
 
-                {/* Facility Hourly Availability */}
-                {activeFacility && hourlySlots.length > 0 && (
-                    <div className="rounded-xl bg-white border border-slate-200 p-3.5 sm:p-4 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <h5 className="text-xs font-extrabold uppercase tracking-wider text-[#0b1c30]">
-                                    Time Slots · {activeFacility.name}
-                                </h5>
-                                <p className="text-[11px] text-slate-500 font-medium">
-                                    <span className="text-emerald-700 font-bold">{slotCounts.available} Available</span>
-                                    {' · '}
-                                    <span className="text-[#0077CC] font-bold">{slotCounts.booked} Booked</span>
-                                    {selectedDate >= todayStr && ' — Tap an available slot to book'}
-                                </p>
-                            </div>
-
-                            {facilities.length > 1 && (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {facilities.map((fac) => {
-                                        const isCurrent = String(fac.id) === String(activeFacility.id);
-                                        return (
-                                            <button
-                                                key={fac.id}
-                                                type="button"
-                                                onClick={() => setActiveFacilityId(fac.id)}
-                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                                                    isCurrent
-                                                        ? 'bg-[#0b1c30] text-white border-[#0b1c30]'
-                                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                                                }`}
-                                            >
-                                                {fac.name}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {hourlySlots.map((slot) => {
-                                if (slot.state === 'booked' && slot.reservation) {
-                                    const isMine = currentUserId && String(slot.reservation.user_id) === String(currentUserId);
-                                    return (
-                                        <div
-                                            key={slot.absHour}
-                                            className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
-                                                isMine
-                                                    ? getStatusPillClasses(slot.reservation.status)
-                                                    : 'bg-slate-100 border-slate-200 text-slate-600'
-                                            }`}
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                                <div className="text-[11px] font-semibold truncate">
-                                                    {isMine ? 'Your Booking' : 'Reserved'}
-                                                </div>
-                                            </div>
-                                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold">
-                                                {isMine ? getStatusLabel(slot.reservation.status) : 'Booked'}
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                if (slot.state === 'blocked') {
-                                    return (
-                                        <div
-                                            key={slot.absHour}
-                                            className="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 flex items-center justify-between gap-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                                <div className="text-[11px] font-medium truncate">
-                                                    {slot.schedule?.notes || 'Maintenance'}
-                                                </div>
-                                            </div>
-                                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white text-[10px] font-extrabold text-amber-700">
-                                                Blocked
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                if (slot.state === 'past') {
-                                    return (
-                                        <div
-                                            key={slot.absHour}
-                                            className="px-3 py-2 rounded-xl border border-slate-100 bg-slate-50 text-slate-400 flex items-center justify-between gap-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                                <div className="text-[11px] font-medium">Past time</div>
-                                            </div>
-                                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white text-[10px] font-bold text-slate-400">
-                                                Closed
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                return (
-                                    <button
-                                        key={slot.absHour}
-                                        type="button"
-                                        onClick={() => onBookSlot && onBookSlot(activeFacility.id, selectedDate, slot.absHour)}
-                                        className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 flex items-center justify-between gap-2 text-left transition-colors"
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                            <div className="text-[11px] font-semibold text-emerald-700">Available</div>
-                                        </div>
-                                        <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">
-                                            + Book
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {/* User's Reservations on Selected Date */}
                 {selectedDayReservations.length > 0 ? (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                         {selectedDayReservations.map((res) => {
                             const canCancel = (res.status === 'pending' || res.status === 'approved') && (res.end_date || res.reservation_date) >= todayStr;
                             return (
                                 <div
                                     key={res.id}
-                                    className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    className="p-3.5 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                 >
                                     <div className="space-y-1 min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -509,7 +368,7 @@ export default function UserReservationCalendar({
                     </div>
                 ) : (
                     <p className="text-xs text-slate-400 py-2 text-center">
-                        You have no reservations on {formatDate(selectedDate)}.
+                        No reservations on {formatDate(selectedDate)}.
                     </p>
                 )}
             </div>

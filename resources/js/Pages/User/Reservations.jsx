@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
 import UserReservationCalendar from '@/Components/UserReservationCalendar';
@@ -7,7 +7,6 @@ import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reservations({ reservations = [], allReservations = [], facilities = [], blockedSchedules = [] }) {
-    const { auth } = usePage().props;
     const [tab, setTab] = useState('all');
     const [viewMode, setViewMode] = useState('cards');
     const [search, setSearch] = useState('');
@@ -19,18 +18,6 @@ export default function Reservations({ reservations = [], allReservations = [], 
     const handleOpenNewBooking = (draft = null) => {
         setBookingDraft(draft);
         setIsAvailabilityModalOpen(true);
-    };
-
-    const handleBookSlotFromCalendar = (facilityId, dateStr, startHour) => {
-        const fac = facilities.find((f) => String(f.id) === String(facilityId));
-        const closeH = parseInt((fac?.closing_time || '22:00').split(':')[0], 10);
-        const endAbsHour = Math.min(startHour + 1, closeH <= startHour ? startHour + 1 : closeH);
-        handleOpenNewBooking({
-            facilityId,
-            date: dateStr,
-            startHour,
-            endAbsHour,
-        });
     };
 
     const handleCancel = (id) => {
@@ -237,11 +224,7 @@ export default function Reservations({ reservations = [], allReservations = [], 
                     {viewMode === 'calendar' ? (
                         <UserReservationCalendar
                             reservations={filteredReservations}
-                            allReservations={allReservations}
-                            facilities={facilities}
-                            schedules={blockedSchedules}
-                            currentUserId={auth?.user?.id}
-                            onBookSlot={handleBookSlotFromCalendar}
+                            onSelectDateToBook={(dateStr) => handleOpenNewBooking({ date: dateStr })}
                             onCancel={handleCancel}
                         />
                     ) : (

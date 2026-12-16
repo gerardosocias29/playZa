@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { formatDate, formatTime, formatTimeRange } from '@/utils/dateTime';
-import { hourLabel, windowsOnDate } from '@/lib/availability';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -44,10 +43,6 @@ function getStatusLabel(status) {
 
 export default function AdminReservationCalendar({
     reservations = [],
-    allReservations = [],
-    facilities = [],
-    schedules = [],
-    selectedFacilityName = 'all',
     onApprove,
     onReject,
     onComplete,
@@ -60,26 +55,6 @@ export default function AdminReservationCalendar({
         return new Date(now.getFullYear(), now.getMonth(), 1);
     });
     const [selectedDate, setSelectedDate] = useState(todayStr);
-    const [activeFacilityId, setActiveFacilityId] = useState(() => facilities[0]?.id ?? null);
-
-    useEffect(() => {
-        if (!facilities.length) return;
-        if (selectedFacilityName && selectedFacilityName !== 'all') {
-            const match = facilities.find((f) => f.name === selectedFacilityName);
-            if (match) {
-                setActiveFacilityId(match.id);
-                return;
-            }
-        }
-        if (!facilities.some((f) => String(f.id) === String(activeFacilityId))) {
-            setActiveFacilityId(facilities[0].id);
-        }
-    }, [facilities, selectedFacilityName, activeFacilityId]);
-
-    const activeFacility = useMemo(
-        () => facilities.find((f) => String(f.id) === String(activeFacilityId)) || facilities[0] || null,
-        [facilities, activeFacilityId]
-    );
 
     const year = viewMonth.getFullYear();
     const month = viewMonth.getMonth();
@@ -146,65 +121,6 @@ export default function AdminReservationCalendar({
             })
             .sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
     }, [reservations, selectedDate]);
-
-    const hourlySlots = useMemo(() => {
-        if (!activeFacility) return [];
-        const openH = parseInt((activeFacility.opening_time || '08:00').split(':')[0], 10);
-        const closeHRaw = parseInt((activeFacility.closing_time || '22:00').split(':')[0], 10);
-        const closeH = closeHRaw <= openH ? closeHRaw + 24 : closeHRaw;
-
-        const sourceRes = allReservations.length ? allReservations : reservations;
-        const facIdStr = String(activeFacility.id);
-
-        const dayBookings = [];
-        sourceRes.forEach((r) => {
-            if (String(r.facility_id ?? r.facilityId) !== facIdStr) return;
-            if (!['approved', 'pending', 'completed'].includes(r.status)) return;
-            windowsOnDate(r, selectedDate).forEach((w) => {
-                dayBookings.push({ ...w, reservation: r });
-            });
-        });
-
-        const dayBlocks = [];
-        schedules.forEach((s) => {
-            if (String(s.facility_id ?? s.facilityId) !== facIdStr) return;
-            if (s.status === 'available') return;
-            windowsOnDate({ ...s, reservation_date: s.date }, selectedDate).forEach((w) => {
-                dayBlocks.push({ ...w, schedule: s });
-            });
-        });
-
-        const slots = [];
-        for (let h = openH; h < closeH; h++) {
-            const slotStart = (h % 24) * 60;
-            const slotEnd = slotStart + 60;
-            const overlaps = (w) => w.s < slotEnd && w.e > slotStart;
-
-            const booking = dayBookings.find(overlaps);
-            const block = !booking ? dayBlocks.find(overlaps) : null;
-
-            slots.push({
-                absHour: h,
-                timeLabel: `${hourLabel(h)} – ${hourLabel(h + 1)}`,
-                state: booking ? 'booked' : block ? 'blocked' : 'available',
-                reservation: booking?.reservation || null,
-                schedule: block?.schedule || null,
-            });
-        }
-        return slots;
-    }, [activeFacility, allReservations, reservations, schedules, selectedDate]);
-
-    const slotCounts = useMemo(() => {
-        let available = 0;
-        let booked = 0;
-        let blocked = 0;
-        hourlySlots.forEach((s) => {
-            if (s.state === 'available') available += 1;
-            else if (s.state === 'booked') booked += 1;
-            else blocked += 1;
-        });
-        return { available, booked, blocked };
-    }, [hourlySlots]);
 
     const shiftMonth = (delta) => {
         setViewMonth(new Date(year, month + delta, 1));
@@ -364,111 +280,6 @@ export default function AdminReservationCalendar({
                         {selectedDayReservations.length} {selectedDayReservations.length === 1 ? 'Reservation' : 'Reservations'}
                     </span>
                 </div>
-
-                {/* Hourly Time Slots: Available vs Booked */}
-                {activeFacility && hourlySlots.length > 0 && (
-                    <div className="rounded-xl bg-white border border-slate-200 p-3.5 sm:p-4 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <h5 className="text-xs font-extrabold uppercase tracking-wider text-[#0b1c30]">
-                                    Time Slots · {activeFacility.name}
-                                </h5>
-                                <p className="text-[11px] text-slate-500 font-medium">
-                                    <span className="text-emerald-700 font-bold">{slotCounts.available} Available</span>
-                                    {' · '}
-                                    <span className="text-[#0077CC] font-bold">{slotCounts.booked} Booked</span>
-                                    {slotCounts.blocked > 0 && (
-                                        <>
-                                            {' · '}
-                                            <span className="text-slate-600 font-bold">{slotCounts.blocked} Blocked</span>
-                                        </>
-                                    )}
-                                </p>
-                            </div>
-
-                            {facilities.length > 1 && (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {facilities.map((fac) => {
-                                        const isCurrent = String(fac.id) === String(activeFacility.id);
-                                        return (
-                                            <button
-                                                key={fac.id}
-                                                type="button"
-                                                onClick={() => setActiveFacilityId(fac.id)}
-                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                                                    isCurrent
-                                                        ? 'bg-[#0b1c30] text-white border-[#0b1c30]'
-                                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                                                }`}
-                                            >
-                                                {fac.name}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {hourlySlots.map((slot) => {
-                                if (slot.state === 'booked' && slot.reservation) {
-                                    const res = slot.reservation;
-                                    const userName = res.user?.name || res.userName || 'Reserved';
-                                    return (
-                                        <div
-                                            key={slot.absHour}
-                                            className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${getStatusPillClasses(res.status)}`}
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                                <div className="text-[11px] font-semibold truncate opacity-90">
-                                                    {userName}
-                                                </div>
-                                            </div>
-                                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/70 text-[10px] font-extrabold">
-                                                {getStatusLabel(res.status)}
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                if (slot.state === 'blocked') {
-                                    return (
-                                        <div
-                                            key={slot.absHour}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 flex items-center justify-between gap-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                                <div className="text-[11px] font-medium truncate">
-                                                    {slot.schedule?.notes || 'Unavailable'}
-                                                </div>
-                                            </div>
-                                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-white text-[10px] font-extrabold text-slate-600">
-                                                Blocked
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                return (
-                                    <div
-                                        key={slot.absHour}
-                                        className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/60 text-emerald-900 flex items-center justify-between gap-2"
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="text-xs font-extrabold truncate">{slot.timeLabel}</div>
-                                            <div className="text-[11px] font-medium text-emerald-700">Open slot</div>
-                                        </div>
-                                        <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
-                                            Available
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
 
                 {selectedDayReservations.length > 0 ? (
                     <div className="space-y-2.5">
