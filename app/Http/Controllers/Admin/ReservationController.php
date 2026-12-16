@@ -137,6 +137,14 @@ class ReservationController extends Controller
         $reservation->update(['status' => 'no_show']);
         $this->notifyUser($reservation, 'no_show', 'was flagged as NO SHOW by Admin.');
 
-        return back()->with('message', 'Reservation flagged as No Show.');
+        $reservation->loadMissing('user');
+        $wasBanned = $reservation->user?->evaluateBookingAbuse('no_show') ?? false;
+
+        return back()->with(
+            'message',
+            $wasBanned
+                ? 'Reservation flagged as No Show. User has been auto-banned for accumulating 3 No-Shows.'
+                : 'Reservation flagged as No Show.'
+        );
     }
 }

@@ -199,8 +199,11 @@ export default function AvailabilityModal({
     const exceedsMaxHours = Boolean(!isAdmin && maxHours && hoursPerDay > maxHours);
 
     const startsInPast = startDate === today && startHour <= currentHour;
+    const isUserBanned = Boolean(
+        !isAdmin && currentUser?.booking_banned_until && new Date(currentUser.booking_banned_until) > new Date()
+    );
     const canSubmit = Boolean(
-        currentUser && activeFacility && hoursPerDay > 0 && !exceedsMaxHours && !conflict && !startsInPast && !submitting
+        currentUser && activeFacility && !isUserBanned && hoursPerDay > 0 && !exceedsMaxHours && !conflict && !startsInPast && !submitting
     );
 
     /* ---------- effects ---------- */
@@ -554,6 +557,21 @@ export default function AvailabilityModal({
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto">
+                    {isUserBanned && (
+                        <div className="px-4 py-3 bg-rose-50 border-b border-rose-200 flex items-start gap-2.5">
+                            <span className="text-rose-600 font-black text-sm leading-none mt-0.5">⚠</span>
+                            <div className="text-xs text-rose-800">
+                                <span className="font-extrabold">
+                                    Booking privileges suspended until {formatDate(currentUser.booking_banned_until)}.
+                                </span>
+                                {currentUser.booking_ban_reason && (
+                                    <span className="block text-[11px] font-medium text-rose-700 mt-0.5">
+                                        {currentUser.booking_ban_reason}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    )}
                     {!currentUser && (
                         <div className="lg:hidden px-3 pt-3 pb-2 bg-slate-50 border-b border-slate-200">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Next step</p>

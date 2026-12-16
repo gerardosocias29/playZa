@@ -67,9 +67,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/users', [AdminUserController::class, 'index'])->name('users');
+    Route::post('/users/ban-settings', [AdminUserController::class, 'updateBanSettings'])->name('users.ban-settings');
     Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
     Route::patch('/users/{user}/approve', [AdminUserController::class, 'approve'])->name('users.approve');
     Route::patch('/users/{user}/reject', [AdminUserController::class, 'reject'])->name('users.reject');
+    Route::patch('/users/{user}/ban', [AdminUserController::class, 'ban'])->name('users.ban');
+    Route::patch('/users/{user}/clear-ban', [AdminUserController::class, 'clearBan'])->name('users.clear-ban');
     Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/facilities', [AdminFacilityController::class, 'index'])->name('facilities');

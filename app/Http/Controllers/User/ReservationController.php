@@ -86,6 +86,16 @@ class ReservationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $user = Auth::user();
+        if ($user && $user->isBookingBanned()) {
+            $untilFormatted = $user->booking_banned_until->timezone(config('app.timezone', 'Asia/Manila'))->format('M j, Y g:i A');
+            $reason = $user->booking_ban_reason ? " Reason: {$user->booking_ban_reason}" : '';
+
+            return back()->withErrors([
+                'facility_id' => "Your booking privileges are temporarily suspended until {$untilFormatted}.{$reason}",
+            ]);
+        }
+
         $validated = $request->validate([
             'facility_id' => 'required|exists:facilities,id',
             'reservation_date' => 'required|date|after_or_equal:today',
@@ -282,6 +292,13 @@ class ReservationController extends Controller
                 'type' => 'cancellation',
                 'message' => "{$userName} cancelled their reservation for {$facilityName} on {$dateStr} ({$timeStr}).",
             ]);
+        }
+
+        $wasBanned = $reservation->user?->evaluateBookingAbuse('cancellation') ?? false;
+
+        if ($wasBanned && $reservation->user) {
+            $untilFormatted = $reservation->user->booking_banned_until->timezone(config('app.timezone', 'Asia/Manila'))->format('M j, Y g:i A');
+            return back()->with('message', "Reservation cancelled. Your booking privileges have been temporarily suspended until {$untilFormatted} due to repeated cancellations.");
         }
 
         return back()->with('message', 'Reservation cancelled successfully.');
