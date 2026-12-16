@@ -242,14 +242,15 @@ export default function AdminReservationCalendar({
                                     {dayItems.slice(0, 3).map((res) => {
                                         const facName = res.facility?.name || res.facilityName || 'Facility';
                                         const shortFac = facName.split(' ')[0];
+                                        const userName = res.user?.name || res.userName || 'User';
                                         const timeStr = formatTime(res.start_time || res.timeSlot);
                                         return (
                                             <div
                                                 key={`${cell.dateStr}-${res.id}`}
-                                                className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold truncate ${getStatusPillClasses(res.status)}`}
-                                                title={`${facName} • ${res.user?.name || res.userName || ''} (${formatTimeRange(res.start_time, res.end_time)})`}
+                                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold truncate ${getStatusPillClasses(res.status)}`}
+                                                title={`${userName} • ${facName} (${formatTimeRange(res.start_time, res.end_time)})`}
                                             >
-                                                {shortFac} · {timeStr}
+                                                {timeStr} · {userName} ({shortFac})
                                             </div>
                                         );
                                     })}

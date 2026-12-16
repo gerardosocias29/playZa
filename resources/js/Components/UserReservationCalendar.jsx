@@ -60,6 +60,8 @@ function getStatusLabel(status) {
 
 export default function UserReservationCalendar({
     reservations = [],
+    allReservations = [],
+    currentUserId = null,
     onSelectDateToBook,
     onCancel,
 }) {
@@ -70,6 +72,8 @@ export default function UserReservationCalendar({
     });
     const [selectedDate, setSelectedDate] = useState(todayStr);
 
+    const calendarSource = allReservations.length ? allReservations : reservations;
+
     const year = viewMonth.getFullYear();
     const month = viewMonth.getMonth();
 
@@ -79,7 +83,7 @@ export default function UserReservationCalendar({
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const monthEndStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
 
-        reservations.forEach((res) => {
+        calendarSource.forEach((res) => {
             const startStr = res.reservation_date || res.date;
             if (!startStr) return;
             const endStr = res.end_date && res.end_date >= startStr ? res.end_date : startStr;
@@ -106,7 +110,7 @@ export default function UserReservationCalendar({
         });
 
         return map;
-    }, [reservations, year, month]);
+    }, [calendarSource, year, month]);
 
     const calendarCells = useMemo(() => {
         const firstDayOfWeek = new Date(year, month, 1).getDay();
@@ -124,7 +128,7 @@ export default function UserReservationCalendar({
     }, [year, month]);
 
     const selectedDayReservations = useMemo(() => {
-        return reservations
+        return calendarSource
             .filter((res) => {
                 const startStr = res.reservation_date || res.date;
                 if (!startStr) return false;
@@ -132,7 +136,7 @@ export default function UserReservationCalendar({
                 return selectedDate >= startStr && selectedDate <= endStr;
             })
             .sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
-    }, [reservations, selectedDate]);
+    }, [calendarSource, selectedDate]);
 
     const shiftMonth = (delta) => setViewMonth(new Date(year, month + delta, 1));
     const goToToday = () => {
@@ -276,6 +280,8 @@ export default function UserReservationCalendar({
                                 <div className="hidden sm:flex flex-col gap-1 w-full">
                                     {dayItems.slice(0, 3).map((res) => {
                                         const facName = res.facility?.name || 'Facility';
+                                        const shortFac = facName.split(' ')[0];
+                                        const userName = res.user?.name || 'Reserved';
                                         const timeStr = formatTime(res.start_time);
                                         return (
                                             <div
@@ -285,9 +291,9 @@ export default function UserReservationCalendar({
                                                     setSelectedDate(cell.dateStr);
                                                 }}
                                                 className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold truncate ${getEventBarClasses(res.status)}`}
-                                                title={`${timeStr} · ${facName} (${getStatusLabel(res.status)})`}
+                                                title={`${userName} · ${facName} (${formatTimeRange(res.start_time, res.end_time)})`}
                                             >
-                                                {timeStr} {facName}
+                                                {timeStr} · {userName} ({shortFac})
                                             </div>
                                         );
                                     })}
@@ -330,7 +336,8 @@ export default function UserReservationCalendar({
                 {selectedDayReservations.length > 0 ? (
                     <div className="space-y-2">
                         {selectedDayReservations.map((res) => {
-                            const canCancel = (res.status === 'pending' || res.status === 'approved') && (res.end_date || res.reservation_date) >= todayStr;
+                            const isMine = currentUserId && String(res.user_id) === String(currentUserId);
+                            const canCancel = isMine && (res.status === 'pending' || res.status === 'approved') && (res.end_date || res.reservation_date) >= todayStr;
                             return (
                                 <div
                                     key={res.id}
@@ -344,6 +351,14 @@ export default function UserReservationCalendar({
                                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${getStatusPillClasses(res.status)}`}>
                                                 {getStatusLabel(res.status)}
                                             </span>
+                                            {isMine && (
+                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0077CC]/10 text-[#0077CC]">
+                                                    You
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="text-xs text-slate-600 font-medium">
+                                            Reserved by <span className="font-bold text-[#0b1c30]">{res.user?.name || 'User'}</span>
                                         </div>
                                         <div className="text-xs font-semibold text-[#0077CC]">
                                             {formatDate(res.reservation_date)}

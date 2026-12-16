@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
 import UserReservationCalendar from '@/Components/UserReservationCalendar';
@@ -7,6 +7,7 @@ import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
 export default function Reservations({ reservations = [], allReservations = [], facilities = [], blockedSchedules = [] }) {
+    const { auth } = usePage().props;
     const [tab, setTab] = useState('all');
     const [viewMode, setViewMode] = useState('cards');
     const [search, setSearch] = useState('');
@@ -224,6 +225,8 @@ export default function Reservations({ reservations = [], allReservations = [], 
                     {viewMode === 'calendar' ? (
                         <UserReservationCalendar
                             reservations={filteredReservations}
+                            allReservations={allReservations}
+                            currentUserId={auth?.user?.id}
                             onSelectDateToBook={(dateStr) => handleOpenNewBooking({ date: dateStr })}
                             onCancel={handleCancel}
                         />

@@ -16,7 +16,9 @@ class FacilityController extends Controller
     public function index(): Response
     {
         $facilities = Facility::where('active', true)->get();
-        $reservations = Reservation::whereIn('status', ['pending', 'approved'])->get();
+        $reservations = Reservation::with(['user:id,name', 'facility:id,name'])
+            ->whereIn('status', ['pending', 'approved'])
+            ->get();
         $schedules = Schedule::all();
 
         return Inertia::render('User/Facilities', [

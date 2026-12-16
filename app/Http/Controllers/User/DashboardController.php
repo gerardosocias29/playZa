@@ -31,7 +31,9 @@ class DashboardController extends Controller
             ->take(6)
             ->get();
 
-        $allReservations = Reservation::whereIn('status', ['pending', 'approved'])->get();
+        $allReservations = Reservation::with(['user:id,name', 'facility:id,name'])
+            ->whereIn('status', ['pending', 'approved'])
+            ->get();
         $schedules = Schedule::all();
 
         // Calculate personal statistics

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, router, usePage } from '@inertiajs/react';
+import { formatDate, formatTime, formatTimeRange } from '@/utils/dateTime';
 import {
     addDays,
     busyWindowsFor,
@@ -67,6 +68,8 @@ export default function AvailabilityModal({
 
     const [mode, setMode] = useState('single');
     const isRangeEnabled = true;
+    const [modalStep, setModalStep] = useState('calendar'); // 'calendar' | 'form'
+    const [inspectedBooking, setInspectedBooking] = useState(null);
     const [facilityId, setFacilityId] = useState(initialFacilityId ?? facility?.id ?? null);
     const [startHour, setStartHour] = useState(8);
     const [endAbsHour, setEndAbsHour] = useState(9); // absolute hours from start-day midnight
@@ -125,6 +128,45 @@ export default function AvailabilityModal({
         [activeFacility?.id, reservations, schedules]
     );
 
+    const facilityBookingsByDate = useMemo(() => {
+        const map = {};
+        if (!activeFacility) return map;
+        const y = viewMonth.getFullYear();
+        const m = viewMonth.getMonth();
+        const monthStart = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+        const daysInM = new Date(y, m + 1, 0).getDate();
+        const monthEnd = `${y}-${String(m + 1).padStart(2, '0')}-${String(daysInM).padStart(2, '0')}`;
+        const facIdStr = String(activeFacility.id);
+
+        reservations.forEach((res) => {
+            if (String(res.facility_id ?? res.facilityId) !== facIdStr) return;
+            if (!['pending', 'approved', 'completed'].includes(res.status)) return;
+            const startStr = res.reservation_date || res.date;
+            if (!startStr) return;
+            const endStr = res.end_date && res.end_date >= startStr ? res.end_date : startStr;
+            if (endStr < monthStart || startStr > monthEnd) return;
+
+            const clampedStart = startStr < monthStart ? monthStart : startStr;
+            const clampedEnd = endStr > monthEnd ? monthEnd : endStr;
+            const [sy, sm, sd] = clampedStart.split('-').map(Number);
+            const [ey, em, ed] = clampedEnd.split('-').map(Number);
+            const cursor = new Date(sy, sm - 1, sd);
+            const end = new Date(ey, em - 1, ed);
+
+            while (cursor <= end) {
+                const key = formatYMD(cursor);
+                if (!map[key]) map[key] = [];
+                map[key].push(res);
+                cursor.setDate(cursor.getDate() + 1);
+            }
+        });
+
+        Object.keys(map).forEach((k) => {
+            map[k].sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
+        });
+        return map;
+    }, [activeFacility, reservations, viewMonth]);
+
     const dayLevel = (dateStr) => dayLevelFor(dateStr, busyOnDate(dateStr), today, currentHour);
 
     /* ---------- selection ---------- */
@@ -176,6 +218,8 @@ export default function AvailabilityModal({
             wasOpenRef.current = true;
 
             if (initialBookingData) {
+                setModalStep(initialBookingData.date ? 'form' : 'calendar');
+                setInspectedBooking(null);
                 if (initialBookingData.facilityId) setFacilityId(initialBookingData.facilityId);
                 if (initialBookingData.date) {
                     setSelection(newSelection(initialBookingData.date));
@@ -198,6 +242,8 @@ export default function AvailabilityModal({
             const defaultDur = facilityMaxHours ? Math.min(2, facilityMaxHours) : 2;
             const start = initial === today ? Math.min(Math.max(currentHour + 1, facilityOpenH), facilityCloseH - 1) : facilityOpenH;
             setMode('single');
+            setModalStep('calendar');
+            setInspectedBooking(null);
             setFacilityId(initialFacilityId ?? facility?.id ?? facilityList[0]?.id ?? null);
             setSelection(newSelection(initial));
             setStartHour(start);
@@ -452,11 +498,20 @@ export default function AvailabilityModal({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full h-[100dvh] sm:h-auto sm:max-w-4xl sm:max-h-[92dvh] flex flex-col bg-white rounded-none sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+                className="relative w-full h-[100dvh] sm:h-auto sm:max-w-5xl sm:max-h-[92dvh] flex flex-col bg-white rounded-none sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
             >
                 {/* Header */}
                 <header className="shrink-0 border-b border-slate-200 px-3 py-3 sm:px-5 sm:py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white">
                     <div className="flex items-center gap-3 min-w-0">
+                        {modalStep === 'form' && (
+                            <button
+                                type="button"
+                                onClick={() => setModalStep('calendar')}
+                                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-[#0b1c30] flex items-center gap-1 shrink-0 transition-colors"
+                            >
+                                ← Calendar
+                            </button>
+                        )}
                         <div className="min-w-0">
                             <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-[#0077CC]">
                                 {isAdmin ? 'Admin Booking & Availability' : 'Check Availability'}
@@ -498,7 +553,7 @@ export default function AvailabilityModal({
                 </header>
 
                 {/* Body */}
-                <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
+                <div className="flex-1 overflow-y-auto">
                     {!currentUser && (
                         <div className="lg:hidden px-3 pt-3 pb-2 bg-slate-50 border-b border-slate-200">
                             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Next step</p>
@@ -506,183 +561,269 @@ export default function AvailabilityModal({
                         </div>
                     )}
 
-                    {/* Calendar */}
-                    <div className="p-3 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200">
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                            <span className="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-slate-500">
-                                Select Date
-                            </span>
-                            {isRangeEnabled && (
-                                <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+                    {/* Full Google-Calendar-Style View */}
+                    {modalStep === 'calendar' ? (
+                        <div className="p-3 sm:p-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setMode('single');
-                                            setSelection(newSelection(startDate));
+                                            const d = new Date();
+                                            setViewMonth(new Date(d.getFullYear(), d.getMonth(), 1));
                                         }}
-                                        className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
-                                            mode === 'single'
-                                                ? 'bg-[#0b1c30] text-white shadow-2xs'
-                                                : 'text-slate-600 hover:text-[#0b1c30]'
-                                        }`}
+                                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0b1c30] transition-colors"
                                     >
-                                        Single Day
+                                        Today
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setMode('range');
-                                            setSelection((sel) => ({
-                                                ...newSelection(sel.startDate),
-                                                pendingStart: sel.startDate,
-                                            }));
-                                        }}
-                                        className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
-                                            mode === 'range'
-                                                ? 'bg-[#0b1c30] text-white shadow-2xs'
-                                                : 'text-slate-600 hover:text-[#0b1c30]'
-                                        }`}
+                                        onClick={() => shiftMonth(-1)}
+                                        className="h-8 w-8 rounded-full hover:bg-slate-100 text-[#0b1c30] flex items-center justify-center font-bold text-base transition-colors"
+                                        aria-label="Previous month"
                                     >
-                                        Multiple Days
+                                        ‹
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => shiftMonth(1)}
+                                        className="h-8 w-8 rounded-full hover:bg-slate-100 text-[#0b1c30] flex items-center justify-center font-bold text-base transition-colors"
+                                        aria-label="Next month"
+                                    >
+                                        ›
+                                    </button>
+                                    <span className="text-sm sm:text-base font-title font-black text-[#0b1c30] ml-1">
+                                        {MONTHS[viewMonth.getMonth()]} {viewMonth.getFullYear()}
+                                    </span>
                                 </div>
-                            )}
-                        </div>
 
-                        <div className="flex items-center justify-between mb-2.5 gap-2">
-                            <button
-                                type="button"
-                                onClick={() => shiftMonth(-1)}
-                                className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-[#0b1c30] hover:bg-slate-50 transition-colors flex items-center justify-center font-bold text-sm"
-                                aria-label="Previous month"
-                            >
-                                ‹
-                            </button>
-                            <span className="text-xs sm:text-sm font-black text-[#0b1c30]">
-                                {MONTHS[viewMonth.getMonth()]} {viewMonth.getFullYear()}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => shiftMonth(1)}
-                                className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-[#0b1c30] hover:bg-slate-50 transition-colors flex items-center justify-center font-bold text-sm"
-                                aria-label="Next month"
-                            >
-                                ›
-                            </button>
-                        </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {isRangeEnabled && (
+                                        <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setMode('single');
+                                                    setSelection(newSelection(startDate));
+                                                }}
+                                                className={`px-2.5 py-1 rounded-md text-[10.5px] font-extrabold transition-all ${
+                                                    mode === 'single'
+                                                        ? 'bg-[#0b1c30] text-white shadow-2xs'
+                                                        : 'text-slate-600 hover:text-[#0b1c30]'
+                                                }`}
+                                            >
+                                                Single Day
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setMode('range');
+                                                    setSelection((sel) => ({
+                                                        ...newSelection(sel.startDate),
+                                                        pendingStart: sel.startDate,
+                                                    }));
+                                                }}
+                                                className={`px-2.5 py-1 rounded-md text-[10.5px] font-extrabold transition-all ${
+                                                    mode === 'range'
+                                                        ? 'bg-[#0b1c30] text-white shadow-2xs'
+                                                        : 'text-slate-600 hover:text-[#0b1c30]'
+                                                }`}
+                                            >
+                                                Multiple Days
+                                            </button>
+                                        </div>
+                                    )}
 
-                        <div className="grid grid-cols-7 gap-1 text-center mb-1 select-none">
-                            {DOW.map((d, i) => (
-                                <span key={i} className="text-[9px] sm:text-[10px] font-extrabold text-slate-500">
-                                    {d}
-                                </span>
-                            ))}
-                        </div>
-
-                        <div className="grid grid-cols-7 gap-[3px] sm:gap-1 select-none">
-                            {calendarDays.map((cell, idx) => {
-                                if (!cell) return <span key={`blank-${idx}`} className="aspect-square" />;
-
-                                const level = dayLevel(cell.dateStr);
-                                const isPast = level === 'past';
-                                const isSelected = cell.dateStr === startDate || (mode === 'range' && cell.dateStr === endDate);
-                                const inRange = mode === 'range' && cell.dateStr > startDate && cell.dateStr < endDate;
-                                const isToday = cell.dateStr === today;
-
-                                let tone = 'text-[#0b1c30] hover:bg-[#0077CC]/10';
-                                if (isPast) tone = 'text-slate-300 cursor-not-allowed';
-                                else if (isSelected) tone = 'bg-[#0077CC] text-white';
-                                else if (inRange) tone = 'bg-[#0077CC]/10 text-[#0b1c30]';
-
-                                const dotColor = isSelected
-                                    ? 'bg-white'
-                                    : level === 'full'
-                                        ? 'bg-slate-300'
-                                        : level === 'limited'
-                                            ? 'bg-amber-500'
-                                            : 'bg-emerald-500';
-
-                                return (
-                                    <button
-                                        key={cell.dateStr}
-                                        type="button"
-                                        disabled={isPast}
-                                        onPointerDown={(e) => {
-                                            e.currentTarget.releasePointerCapture?.(e.pointerId);
-                                            beginSelect(cell.dateStr);
-                                        }}
-                                        onPointerEnter={() => extendSelect(cell.dateStr)}
-                                        className={`aspect-square rounded-md sm:rounded-lg flex flex-col items-center justify-center text-[10px] sm:text-xs font-bold transition-colors border touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-[#0077CC] focus-visible:ring-offset-1 ${isToday && !isSelected ? 'border-[#0077CC]' : 'border-transparent'
-                                            } ${tone}`}
-                                    >
-                                        <span className="leading-none">{cell.day}</span>
-                                        {!isPast && <span className={`w-1 h-1 rounded-full mt-0.5 ${dotColor}`} />}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        <div className="hidden sm:flex gap-3 mt-3 flex-wrap">
-                            {[
-                                ['bg-emerald-500', 'Open'],
-                                ['bg-amber-500', 'Limited'],
-                                ['bg-slate-300', 'Full'],
-                            ].map(([dot, label]) => (
-                                <span key={label} className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-500">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-                                    {label}
-                                </span>
-                            ))}
-                        </div>
-
-                        {isRangeEnabled && mode === 'range' && (
-                            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 space-y-2">
-                                <p className="text-[11px] font-bold text-slate-500">
-                                    {selectedDates.length === 1
-                                        ? 'Drag across days or tap the end date.'
-                                        : `${selectedDates.length} days selected`}
-                                </p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div>
-                                        <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
-                                            Start Date
-                                        </label>
-                                        <input
-                                            type="date"
-                                            min={today}
-                                            value={startDate}
-                                            onChange={(e) => {
-                                                const nextStart = e.target.value;
-                                                if (!nextStart) return;
-                                                const nextEnd = endDate < nextStart ? nextStart : endDate;
-                                                setSelection({ ...newSelection(nextStart), endDate: nextEnd });
-                                            }}
-                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#0b1c30]"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
-                                            End Date
-                                        </label>
-                                        <input
-                                            type="date"
-                                            min={startDate}
-                                            value={endDate}
-                                            onChange={(e) => {
-                                                const nextEnd = e.target.value;
-                                                if (!nextEnd || nextEnd < startDate) return;
-                                                setSelection((sel) => ({ ...sel, endDate: nextEnd, pendingStart: null }));
-                                            }}
-                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#0b1c30]"
-                                        />
+                                    <div className="hidden sm:flex items-center gap-3 text-[10.5px] font-bold text-slate-500">
+                                        <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Open</span>
+                                        <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Limited</span>
+                                        <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-300" /> Full</span>
                                     </div>
                                 </div>
                             </div>
-                        )}
-                    </div>
 
-                    {/* Time panel */}
-                    <div className="p-5 sm:p-6">
+                            {isRangeEnabled && mode === 'range' && (
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+                                        <div>
+                                            <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
+                                                Start Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                min={today}
+                                                value={startDate}
+                                                onChange={(e) => {
+                                                    const nextStart = e.target.value;
+                                                    if (!nextStart) return;
+                                                    const nextEnd = endDate < nextStart ? nextStart : endDate;
+                                                    setSelection({ ...newSelection(nextStart), endDate: nextEnd });
+                                                }}
+                                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-[#0b1c30]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
+                                                End Date
+                                            </label>
+                                            <input
+                                                type="date"
+                                                min={startDate}
+                                                value={endDate}
+                                                onChange={(e) => {
+                                                    const nextEnd = e.target.value;
+                                                    if (!nextEnd || nextEnd < startDate) return;
+                                                    setSelection((sel) => ({ ...sel, endDate: nextEnd, pendingStart: null }));
+                                                }}
+                                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-[#0b1c30]"
+                                            />
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalStep('form')}
+                                        className="px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-xs font-extrabold transition-colors shrink-0"
+                                    >
+                                        Continue ({selectedDates.length} day{selectedDates.length === 1 ? '' : 's'}) →
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                                <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 select-none">
+                                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                                        <div key={d} className="py-2 text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                                            {d}
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="grid grid-cols-7 divide-x divide-y divide-slate-200/80 select-none">
+                                    {calendarDays.map((cell, idx) => {
+                                        if (!cell) return <div key={`blank-${idx}`} className="min-h-[72px] sm:min-h-[108px] bg-slate-50/40" />;
+
+                                        const level = dayLevel(cell.dateStr);
+                                        const isPast = level === 'past';
+                                        const isSelected = cell.dateStr === startDate || (mode === 'range' && cell.dateStr === endDate);
+                                        const inRange = mode === 'range' && cell.dateStr > startDate && cell.dateStr < endDate;
+                                        const isToday = cell.dateStr === today;
+                                        const dayBookings = facilityBookingsByDate[cell.dateStr] || [];
+
+                                        const dotColor = level === 'full'
+                                            ? 'bg-slate-300'
+                                            : level === 'limited'
+                                                ? 'bg-amber-500'
+                                                : 'bg-emerald-500';
+
+                                        return (
+                                            <div
+                                                key={cell.dateStr}
+                                                role="button"
+                                                tabIndex={isPast ? -1 : 0}
+                                                onPointerDown={(e) => {
+                                                    if (isPast) return;
+                                                    e.currentTarget.releasePointerCapture?.(e.pointerId);
+                                                    beginSelect(cell.dateStr);
+                                                }}
+                                                onPointerEnter={() => {
+                                                    if (!isPast) extendSelect(cell.dateStr);
+                                                }}
+                                                onClick={() => {
+                                                    if (isPast) return;
+                                                    if (mode === 'single') {
+                                                        setSelection(newSelection(cell.dateStr));
+                                                        setModalStep('form');
+                                                    }
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (isPast) return;
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        setSelection(newSelection(cell.dateStr));
+                                                        if (mode === 'single') setModalStep('form');
+                                                    }
+                                                }}
+                                                className={`group min-h-[72px] sm:min-h-[108px] p-1.5 sm:p-2 text-left flex flex-col justify-start transition-colors touch-none ${
+                                                    isPast
+                                                        ? 'bg-slate-50/60 text-slate-300 cursor-not-allowed'
+                                                        : isSelected
+                                                            ? 'bg-[#0077CC]/8 ring-2 ring-inset ring-[#0077CC] cursor-pointer'
+                                                            : inRange
+                                                                ? 'bg-[#0077CC]/5 cursor-pointer'
+                                                                : 'hover:bg-blue-50/40 cursor-pointer'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between w-full mb-1">
+                                                    <div className="flex items-center gap-1">
+                                                        <span
+                                                            className={`h-6 w-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
+                                                                isToday
+                                                                    ? 'bg-[#0077CC] text-white'
+                                                                    : isSelected
+                                                                        ? 'bg-[#0b1c30] text-white'
+                                                                        : isPast
+                                                                            ? 'text-slate-300'
+                                                                            : 'text-slate-700'
+                                                            }`}
+                                                        >
+                                                            {cell.day}
+                                                        </span>
+                                                        {!isPast && <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />}
+                                                    </div>
+
+                                                    {!isPast && mode === 'single' && (
+                                                        <span className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-[#0077CC]/10 text-[#0077CC] text-[9.5px] font-extrabold transition-opacity">
+                                                            + Book
+                                                        </span>
+                                                    )}
+                                                    {dayBookings.length > 0 && (
+                                                        <span className="sm:hidden px-1.5 py-0.5 rounded-full bg-[#0b1c30] text-white text-[9px] font-extrabold">
+                                                            {dayBookings.length}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="hidden sm:flex flex-col gap-1 w-full">
+                                                    {dayBookings.slice(0, 3).map((res) => {
+                                                        const timeStr = formatTime(res.start_time);
+                                                        const booker = res.user?.name || 'Reserved';
+                                                        const toneCls =
+                                                            res.status === 'approved'
+                                                                ? 'bg-emerald-50 text-emerald-900 border-l-[3px] border-l-emerald-500 border border-emerald-200/70'
+                                                                : res.status === 'pending'
+                                                                    ? 'bg-amber-50 text-amber-900 border-l-[3px] border-l-amber-500 border border-amber-200/70'
+                                                                    : 'bg-blue-50 text-blue-900 border-l-[3px] border-l-blue-500 border border-blue-200/70';
+                                                        return (
+                                                            <button
+                                                                key={`${cell.dateStr}-${res.id}`}
+                                                                type="button"
+                                                                onPointerDown={(e) => e.stopPropagation()}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setInspectedBooking(res);
+                                                                }}
+                                                                className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] font-bold truncate hover:brightness-95 transition ${toneCls}`}
+                                                                title={`${timeStr} · ${booker} (Click for details)`}
+                                                            >
+                                                                {timeStr} · {booker}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                    {dayBookings.length > 3 && (
+                                                        <span className="text-[9.5px] font-extrabold text-[#0077CC] px-1">
+                                                            +{dayBookings.length - 3} more
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                    /* Booking Input View: Start/End Time + Slider + What is this booking for + Organization & Contact Details */
+                    <div className="p-5 sm:p-6 max-w-2xl mx-auto">
                         <p className="text-[13px] font-bold text-slate-500 mb-4">
                             {mode === 'range' ? (
                                 <>
@@ -995,10 +1136,134 @@ export default function AvailabilityModal({
                             </div>
                         </div>
                     </div>
+                    )}
                 </div>
+
+                {/* Small Booking Details Modal when clicking an existing booking on the Full Calendar */}
+                {inspectedBooking && (
+                    <div
+                        className="absolute inset-0 z-30 bg-slate-950/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+                        onClick={() => setInspectedBooking(null)}
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-3"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0077CC]">
+                                        Current Booking
+                                    </span>
+                                    <h4 className="text-base font-title font-black text-[#0b1c30]">
+                                        {inspectedBooking.facility?.name || activeFacility.name}
+                                    </h4>
+                                </div>
+                                <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                        inspectedBooking.status === 'approved'
+                                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                            : inspectedBooking.status === 'pending'
+                                                ? 'bg-amber-100 text-amber-800 border-amber-200'
+                                                : 'bg-blue-100 text-blue-800 border-blue-200'
+                                    }`}
+                                >
+                                    {inspectedBooking.status === 'approved'
+                                        ? 'Approved'
+                                        : inspectedBooking.status === 'pending'
+                                            ? 'Pending'
+                                            : 'Completed'}
+                                </span>
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 text-xs">
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-slate-500 font-semibold">Reserved By:</span>
+                                    <span className="font-extrabold text-[#0b1c30] text-right">
+                                        {inspectedBooking.user?.name || 'Reserved User'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-slate-500 font-semibold">Date:</span>
+                                    <span className="font-bold text-[#0b1c30] text-right">
+                                        {formatDate(inspectedBooking.reservation_date)}
+                                        {inspectedBooking.end_date && inspectedBooking.end_date !== inspectedBooking.reservation_date
+                                            ? ` → ${formatDate(inspectedBooking.end_date)}`
+                                            : ''}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-slate-500 font-semibold">Time:</span>
+                                    <span className="font-extrabold text-[#0077CC] text-right">
+                                        {formatTimeRange(inspectedBooking.start_time, inspectedBooking.end_time)}
+                                    </span>
+                                </div>
+                                {(inspectedBooking.event_type || inspectedBooking.custom_event_name) && (
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-slate-500 font-semibold">Event:</span>
+                                        <span className="font-bold text-[#0b1c30] text-right">
+                                            {inspectedBooking.event_type || inspectedBooking.custom_event_name}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setInspectedBooking(null)}
+                                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                                >
+                                    Close
+                                </button>
+                                {(inspectedBooking.reservation_date || '') >= today && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const d = inspectedBooking.reservation_date;
+                                            setInspectedBooking(null);
+                                            if (d) {
+                                                setSelection(newSelection(d));
+                                                setModalStep('form');
+                                            }
+                                        }}
+                                        className="px-3.5 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-xs font-extrabold"
+                                    >
+                                        Book This Date →
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Footer */}
                 <footer className="shrink-0 sticky bottom-0 border-t border-slate-200 bg-white/95 backdrop-blur-sm px-3 py-3 sm:px-6 sm:py-4 flex flex-col gap-3 sm:flex-row sm:items-center justify-between shadow-[0_-8px_24px_-20px_rgba(15,23,42,0.5)]">
+                    {modalStep === 'calendar' ? (
+                        <>
+                            <div className="text-[12px] sm:text-[13px] font-bold text-slate-500 min-w-0">
+                                {mode === 'range' ? (
+                                    <>
+                                        Selected:{' '}
+                                        <b className="text-[#0b1c30]">
+                                            {prettyDate(startDate)}
+                                            {endDate !== startDate ? ` – ${prettyDate(endDate)}` : ''}
+                                        </b>{' '}
+                                        ({selectedDates.length} day{selectedDates.length === 1 ? '' : 's'})
+                                    </>
+                                ) : (
+                                    'Click any available date on the calendar to pick your time, or click a booking bar to view details.'
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setModalStep('form')}
+                                className="w-full sm:w-auto h-11 px-5 rounded-xl bg-[#0b1c30] hover:bg-[#132c4a] text-white text-xs sm:text-sm font-extrabold shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
+                            >
+                                Pick Time for {prettyDate(startDate)} <span className="text-[#add911]">→</span>
+                            </button>
+                        </>
+                    ) : (
+                        <>
                     <div className="text-[12px] sm:text-[13px] font-bold text-slate-500 min-w-0">
                         {hoursPerDay > 0 ? (
                             <>
@@ -1032,6 +1297,8 @@ export default function AvailabilityModal({
                         >
                             Login to book <span className="text-[#add911]">→</span>
                         </button>
+                    )}
+                        </>
                     )}
                 </footer>
             </div>
