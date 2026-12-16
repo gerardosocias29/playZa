@@ -25,9 +25,10 @@ class WelcomeController extends Controller
 
         return Inertia::render('Welcome', [
             'facilities' => Facility::where('active', true)->get(),
-            'reservations' => Reservation::whereIn('status', ['pending', 'approved'])
+            'reservations' => Reservation::with(['user:id,name', 'facility:id,name'])
+                ->whereIn('status', ['pending', 'approved'])
                 ->whereDate(DB::raw('COALESCE(end_date, reservation_date)'), '>=', now()->subDay()->toDateString())
-                ->get(['id', 'facility_id', 'reservation_date', 'end_date', 'start_time', 'end_time', 'status']),
+                ->get(['id', 'facility_id', 'user_id', 'reservation_date', 'end_date', 'start_time', 'end_time', 'status', 'event_type', 'custom_event_name']),
             'schedules' => Schedule::where('status', '!=', 'available')
                 ->whereDate('date', '>=', now()->toDateString())
                 ->get(['id', 'facility_id', 'date', 'start_time', 'end_time', 'status']),
