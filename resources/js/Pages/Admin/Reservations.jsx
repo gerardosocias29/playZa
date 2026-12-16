@@ -220,6 +220,10 @@ export default function Reservations({ reservations = [], facilities = [], sched
                     {viewMode === 'calendar' ? (
                         <AdminReservationCalendar
                             reservations={filteredReservations}
+                            allReservations={reservations}
+                            facilities={facilities}
+                            schedules={schedules}
+                            selectedFacilityName={facilityFilter}
                             onApprove={handleApprove}
                             onReject={handleReject}
                             onComplete={handleComplete}

@@ -1,16 +1,37 @@
 import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import UserLayout from '@/Layouts/UserLayout';
 import AvailabilityModal from '@/Components/AvailabilityModal';
+import UserReservationCalendar from '@/Components/UserReservationCalendar';
 import ConfirmModal from '@/Components/ConfirmModal';
 import { formatDate, formatTimeRange } from '@/utils/dateTime';
 
-export default function Reservations({ reservations = [], facilities = [], blockedSchedules = [] }) {
+export default function Reservations({ reservations = [], allReservations = [], facilities = [], blockedSchedules = [] }) {
+    const { auth } = usePage().props;
     const [tab, setTab] = useState('all');
+    const [viewMode, setViewMode] = useState('cards');
     const [search, setSearch] = useState('');
     const [isAvailabilityModalOpen, setIsAvailabilityModalOpen] = useState(false);
+    const [bookingDraft, setBookingDraft] = useState(null);
     const [cancelTargetId, setCancelTargetId] = useState(null);
     const [isCancelling, setIsCancelling] = useState(false);
+
+    const handleOpenNewBooking = (draft = null) => {
+        setBookingDraft(draft);
+        setIsAvailabilityModalOpen(true);
+    };
+
+    const handleBookSlotFromCalendar = (facilityId, dateStr, startHour) => {
+        const fac = facilities.find((f) => String(f.id) === String(facilityId));
+        const closeH = parseInt((fac?.closing_time || '22:00').split(':')[0], 10);
+        const endAbsHour = Math.min(startHour + 1, closeH <= startHour ? startHour + 1 : closeH);
+        handleOpenNewBooking({
+            facilityId,
+            date: dateStr,
+            startHour,
+            endAbsHour,
+        });
+    };
 
     const handleCancel = (id) => {
         setCancelTargetId(id);
@@ -91,7 +112,7 @@ export default function Reservations({ reservations = [], facilities = [], block
     return (
         <UserLayout 
             title="My Reservations & Booking Records"
-            onOpenAvailabilityModal={() => setIsAvailabilityModalOpen(true)}
+            onOpenAvailabilityModal={() => handleOpenNewBooking(null)}
         >
             <Head title="My Reservations - PlayZa" />
 
@@ -104,7 +125,7 @@ export default function Reservations({ reservations = [], facilities = [], block
                         <p className="text-xs text-slate-500 font-medium mt-1">Track active reservations, inspect time slots, and check approval status.</p>
                     </div>
                     <button
-                        onClick={() => setIsAvailabilityModalOpen(true)}
+                        onClick={() => handleOpenNewBooking(null)}
                         className="px-5 py-3 bg-[#0b1c30] hover:bg-[#132c4a] text-white rounded-xl text-xs font-extrabold shadow-md transition-all flex items-center gap-2 self-start sm:self-auto hover-scale"
                     >
                         <svg className="h-4 w-4 text-[#add911]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -185,9 +206,46 @@ export default function Reservations({ reservations = [], facilities = [], block
                                 Cancelled ({cancelledCount})
                             </button>
                         </div>
+
+                        {/* View Mode Toggle: Cards | Calendar */}
+                        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 self-start md:self-auto">
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('cards')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                    viewMode === 'cards'
+                                        ? 'bg-[#0b1c30] text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-[#0b1c30]'
+                                }`}
+                            >
+                                Cards
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('calendar')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                    viewMode === 'calendar'
+                                        ? 'bg-[#0b1c30] text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-[#0b1c30]'
+                                }`}
+                            >
+                                Calendar
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Reservation Cards List */}
+                    {viewMode === 'calendar' ? (
+                        <UserReservationCalendar
+                            reservations={filteredReservations}
+                            allReservations={allReservations}
+                            facilities={facilities}
+                            schedules={blockedSchedules}
+                            currentUserId={auth?.user?.id}
+                            onBookSlot={handleBookSlotFromCalendar}
+                            onCancel={handleCancel}
+                        />
+                    ) : (
+                    /* Reservation Cards List */
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {filteredReservations.length > 0 ? (
                             filteredReservations.map((res) => {
@@ -290,16 +348,21 @@ export default function Reservations({ reservations = [], facilities = [], block
                             </div>
                         )}
                     </div>
+                    )}
                 </div>
             </div>
 
             <AvailabilityModal
                 isOpen={isAvailabilityModalOpen}
-                onClose={() => setIsAvailabilityModalOpen(false)}
+                onClose={() => {
+                    setIsAvailabilityModalOpen(false);
+                    setBookingDraft(null);
+                }}
                 facilities={facilities}
-                initialFacilityId={facilities[0]?.id || ''}
-                allReservations={reservations}
-                allSchedules={blockedSchedules}
+                initialFacilityId={bookingDraft?.facilityId || facilities[0]?.id || ''}
+                initialBookingData={bookingDraft}
+                reservations={allReservations.length ? allReservations : reservations}
+                schedules={blockedSchedules}
             />
 
             <ConfirmModal

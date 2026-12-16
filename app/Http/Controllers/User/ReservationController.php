@@ -29,9 +29,12 @@ class ReservationController extends Controller
 
         $facilities = Facility::where('active', true)->get();
         $blockedSchedules = Schedule::where('status', '!=', 'available')->get();
+        $allReservations = Reservation::whereIn('status', ['pending', 'approved'])
+            ->get(['id', 'facility_id', 'user_id', 'reservation_date', 'end_date', 'start_time', 'end_time', 'status']);
 
         return Inertia::render('User/Reservations', [
             'reservations' => $reservations,
+            'allReservations' => $allReservations,
             'facilities' => $facilities,
             'blockedSchedules' => $blockedSchedules,
         ]);
