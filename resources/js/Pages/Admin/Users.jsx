@@ -9,19 +9,12 @@ export default function Users({ users = [], banSettings = { value: 1, unit: 'wee
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
     const [editingUser, setEditingUser] = useState(null);
-    const [banningUser, setBanningUser] = useState(null);
     const [deleteTargetId, setDeleteTargetId] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const banConfigForm = useForm({
         value: banSettings?.value ?? 1,
         unit: banSettings?.unit ?? 'week',
-    });
-
-    const manualBanForm = useForm({
-        value: banSettings?.value ?? 1,
-        unit: banSettings?.unit ?? 'week',
-        reason: '',
     });
 
     const isUserBanned = (user) => {
@@ -38,27 +31,6 @@ export default function Users({ users = [], banSettings = { value: 1, unit: 'wee
 
     const handleClearBan = (id) => {
         router.patch(route('admin.users.clear-ban', id), {}, { preserveScroll: true });
-    };
-
-    const handleOpenBanModal = (user) => {
-        setBanningUser(user);
-        manualBanForm.setData({
-            value: banSettings?.value ?? 1,
-            unit: banSettings?.unit ?? 'week',
-            reason: '',
-        });
-    };
-
-    const handleSubmitManualBan = (e) => {
-        e.preventDefault();
-        if (!banningUser) return;
-        manualBanForm.patch(route('admin.users.ban', banningUser.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                setBanningUser(null);
-                manualBanForm.reset();
-            },
-        });
     };
 
     const { data, setData, put, processing, errors, reset } = useForm({
@@ -287,22 +259,13 @@ export default function Users({ users = [], banSettings = { value: 1, unit: 'wee
                                                         </>
                                                     )}
 
-                                                    {isUserBanned(user) ? (
+                                                    {isUserBanned(user) && (
                                                         <button
                                                             onClick={() => handleClearBan(user.id)}
                                                             className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-colors whitespace-nowrap"
                                                         >
-                                                            Clear Ban
+                                                            Unban
                                                         </button>
-                                                    ) : (
-                                                        user.role !== 'admin' && (
-                                                            <button
-                                                                onClick={() => handleOpenBanModal(user)}
-                                                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold transition-colors"
-                                                            >
-                                                                Ban
-                                                            </button>
-                                                        )
                                                     )}
 
                                                     <button
@@ -337,87 +300,6 @@ export default function Users({ users = [], banSettings = { value: 1, unit: 'wee
                     </div>
                 </div>
             </div>
-
-            {/* Manual Ban Modal */}
-            {banningUser && createPortal(
-                <div
-                    onClick={(e) => e.target === e.currentTarget && setBanningUser(null)}
-                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-                >
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                            <div>
-                                <span className="text-[10px] font-black uppercase tracking-wider text-rose-600">Restrict Booking</span>
-                                <h3 className="text-base font-title font-black text-[#0b1c30]">Ban {banningUser.name}</h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setBanningUser(null)}
-                                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmitManualBan} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration</label>
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        max={365}
-                                        value={manualBanForm.data.value}
-                                        onChange={(e) => manualBanForm.setData('value', Math.max(1, Number(e.target.value) || 1))}
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-[#0b1c30]"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Unit</label>
-                                    <select
-                                        value={manualBanForm.data.unit}
-                                        onChange={(e) => manualBanForm.setData('unit', e.target.value)}
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-[#0b1c30]"
-                                    >
-                                        <option value="day">Day(s)</option>
-                                        <option value="week">Week(s)</option>
-                                        <option value="month">Month(s)</option>
-                                        <option value="year">Year(s)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Reason (Optional)</label>
-                                <input
-                                    type="text"
-                                    value={manualBanForm.data.reason}
-                                    onChange={(e) => manualBanForm.setData('reason', e.target.value)}
-                                    placeholder="e.g. Repeated no-shows or booking spam"
-                                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-[#0b1c30]"
-                                />
-                            </div>
-
-                            <div className="flex justify-end gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setBanningUser(null)}
-                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={manualBanForm.processing}
-                                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold"
-                                >
-                                    {manualBanForm.processing ? 'Banning...' : 'Apply Ban'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
 
             {/* Edit User Modal */}
             {editingUser && createPortal(
