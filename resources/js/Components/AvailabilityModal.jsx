@@ -70,6 +70,7 @@ export default function AvailabilityModal({
     const isRangeEnabled = true;
     const [modalStep, setModalStep] = useState('calendar'); // 'calendar' | 'form'
     const [inspectedBooking, setInspectedBooking] = useState(null);
+    const [mobileWeekStart, setMobileWeekStart] = useState(today);
     const [facilityId, setFacilityId] = useState(initialFacilityId ?? facility?.id ?? null);
     const [startHour, setStartHour] = useState(8);
     const [endAbsHour, setEndAbsHour] = useState(9); // absolute hours from start-day midnight
@@ -133,9 +134,8 @@ export default function AvailabilityModal({
         if (!activeFacility) return map;
         const y = viewMonth.getFullYear();
         const m = viewMonth.getMonth();
-        const monthStart = `${y}-${String(m + 1).padStart(2, '0')}-01`;
-        const daysInM = new Date(y, m + 1, 0).getDate();
-        const monthEnd = `${y}-${String(m + 1).padStart(2, '0')}-${String(daysInM).padStart(2, '0')}`;
+        const monthStart = formatYMD(new Date(y, m, -6));
+        const monthEnd = formatYMD(new Date(y, m + 1, 7));
         const facIdStr = String(activeFacility.id);
 
         reservations.forEach((res) => {
@@ -247,6 +247,7 @@ export default function AvailabilityModal({
             setMode('single');
             setModalStep('calendar');
             setInspectedBooking(null);
+            setMobileWeekStart(today);
             setFacilityId(initialFacilityId ?? facility?.id ?? facilityList[0]?.id ?? null);
             setSelection(newSelection(initial));
             setStartHour(start);
@@ -582,7 +583,7 @@ export default function AvailabilityModal({
                     {/* Full Google-Calendar-Style View */}
                     {modalStep === 'calendar' ? (
                         <div className="p-3 sm:p-5 space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="hidden sm:flex flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
@@ -707,7 +708,185 @@ export default function AvailabilityModal({
                                 </div>
                             )}
 
-                            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                            {/* Mobile 7-Day Weekly Agenda View */}
+                            <div className="sm:hidden space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const nextStart = addDays(mobileWeekStart, -7);
+                                                setMobileWeekStart(nextStart);
+                                                const [ny, nm] = nextStart.split('-').map(Number);
+                                                setViewMonth(new Date(ny, nm - 1, 1));
+                                            }}
+                                            className="h-8 w-8 rounded-full border border-slate-200 bg-white text-[#0b1c30] flex items-center justify-center font-bold text-base"
+                                            aria-label="Previous week"
+                                        >
+                                            ‹
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMobileWeekStart(today);
+                                                const d = new Date();
+                                                setViewMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                                            }}
+                                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-[#0b1c30]"
+                                        >
+                                            Today
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const nextStart = addDays(mobileWeekStart, 7);
+                                                setMobileWeekStart(nextStart);
+                                                const [ny, nm] = nextStart.split('-').map(Number);
+                                                setViewMonth(new Date(ny, nm - 1, 1));
+                                            }}
+                                            className="h-8 w-8 rounded-full border border-slate-200 bg-white text-[#0b1c30] flex items-center justify-center font-bold text-base"
+                                            aria-label="Next week"
+                                        >
+                                            ›
+                                        </button>
+                                    </div>
+                                    {isRangeEnabled && (
+                                        <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setMode('single');
+                                                    setSelection(newSelection(startDate));
+                                                }}
+                                                className={`px-2 py-1 rounded-md text-[10px] font-extrabold ${
+                                                    mode === 'single' ? 'bg-[#0b1c30] text-white' : 'text-slate-600'
+                                                }`}
+                                            >
+                                                Single
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setMode('range');
+                                                    setSelection((sel) => ({
+                                                        ...newSelection(sel.startDate),
+                                                        pendingStart: sel.startDate,
+                                                    }));
+                                                }}
+                                                className={`px-2 py-1 rounded-md text-[10px] font-extrabold ${
+                                                    mode === 'range' ? 'bg-[#0b1c30] text-white' : 'text-slate-600'
+                                                }`}
+                                            >
+                                                Multi-Day
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="space-y-2">
+                                    {Array.from({ length: 7 }, (_, i) => addDays(mobileWeekStart, i)).map((dateStr) => {
+                                        const level = dayLevel(dateStr);
+                                        const isPast = level === 'past';
+                                        const isToday = dateStr === today;
+                                        const isSelected = dateStr === startDate || (mode === 'range' && dateStr >= startDate && dateStr <= endDate);
+                                        const dayBookings = facilityBookingsByDate[dateStr] || [];
+                                        const [yy, mm, dd] = dateStr.split('-').map(Number);
+                                        const dayLabel = new Date(yy, mm - 1, dd).toLocaleDateString('en-US', {
+                                            weekday: 'short',
+                                            month: 'short',
+                                            day: 'numeric',
+                                        });
+
+                                        return (
+                                            <div
+                                                key={dateStr}
+                                                className={`rounded-xl border p-3 transition-colors ${
+                                                    isSelected
+                                                        ? 'border-[#0077CC] bg-[#0077CC]/5'
+                                                        : isPast
+                                                            ? 'border-slate-100 bg-slate-50/70 opacity-75'
+                                                            : 'border-slate-200 bg-white'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-black text-[#0b1c30]">{dayLabel}</span>
+                                                        {isToday && (
+                                                            <span className="px-1.5 py-0.5 rounded-full bg-[#0077CC] text-white text-[9px] font-extrabold">
+                                                                Today
+                                                            </span>
+                                                        )}
+                                                        {!isPast && (
+                                                            <span
+                                                                className={`w-2 h-2 rounded-full ${
+                                                                    level === 'full'
+                                                                        ? 'bg-slate-300'
+                                                                        : level === 'limited'
+                                                                            ? 'bg-amber-500'
+                                                                            : 'bg-emerald-500'
+                                                                }`}
+                                                            />
+                                                        )}
+                                                    </div>
+
+                                                    {!isPast && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                if (mode === 'single') {
+                                                                    setSelection(newSelection(dateStr));
+                                                                    setModalStep('form');
+                                                                } else {
+                                                                    beginSelect(dateStr);
+                                                                }
+                                                            }}
+                                                            className="px-2.5 py-1 rounded-lg bg-[#0b1c30] text-white text-[10.5px] font-extrabold"
+                                                        >
+                                                            {mode === 'range' ? (isSelected ? 'Selected' : 'Select') : '+ Book'}
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                {dayBookings.length > 0 ? (
+                                                    <div className="space-y-1.5">
+                                                        {dayBookings.map((res) => {
+                                                            const booker = res.user?.name || 'Reserved';
+                                                            const toneCls =
+                                                                res.status === 'approved'
+                                                                    ? 'bg-emerald-50 text-emerald-900 border-l-[3px] border-l-emerald-500 border border-emerald-200/70'
+                                                                    : res.status === 'pending'
+                                                                        ? 'bg-amber-50 text-amber-900 border-l-[3px] border-l-amber-500 border border-amber-200/70'
+                                                                        : 'bg-blue-50 text-blue-900 border-l-[3px] border-l-blue-500 border border-blue-200/70';
+                                                            return (
+                                                                <button
+                                                                    key={`m-${dateStr}-${res.id}`}
+                                                                    type="button"
+                                                                    onClick={() => setInspectedBooking(res)}
+                                                                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 ${toneCls}`}
+                                                                >
+                                                                    <span className="truncate">
+                                                                        {formatTimeRange(res.start_time, res.end_time)} · {booker}
+                                                                    </span>
+                                                                    <span className="text-[9.5px] uppercase font-extrabold shrink-0 opacity-80">
+                                                                        {res.status}
+                                                                    </span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-[11px] text-slate-400 font-medium">
+                                                        {isPast ? 'Past date' : 'No bookings yet · Available'}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Desktop Full Monthly Google Calendar */}
+                            <div className="hidden sm:block border border-slate-200 rounded-2xl overflow-hidden bg-white">
                                 <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 select-none">
                                     {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                                         <div key={d} className="py-2 text-center text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500">

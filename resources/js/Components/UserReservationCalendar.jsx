@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatDate, formatTime, formatTimeRange } from '@/utils/dateTime';
+import { addDays } from '@/lib/availability';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -71,6 +72,7 @@ export default function UserReservationCalendar({
         return new Date(d.getFullYear(), d.getMonth(), 1);
     });
     const [selectedDate, setSelectedDate] = useState(todayStr);
+    const [mobileWeekStart, setMobileWeekStart] = useState(todayStr);
 
     const calendarSource = allReservations.length ? allReservations : reservations;
 
@@ -79,9 +81,8 @@ export default function UserReservationCalendar({
 
     const reservationsByDate = useMemo(() => {
         const map = {};
-        const monthStartStr = `${year}-${String(month + 1).padStart(2, '0')}-01`;
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const monthEndStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+        const monthStartStr = toYMD(new Date(year, month, -6));
+        const monthEndStr = toYMD(new Date(year, month + 1, 7));
 
         calendarSource.forEach((res) => {
             const startStr = res.reservation_date || res.date;
@@ -154,8 +155,8 @@ export default function UserReservationCalendar({
 
     return (
         <div className="space-y-5">
-            {/* Google-Calendar-style Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            {/* Google-Calendar-style Toolbar (Desktop) */}
+            <div className="hidden sm:flex flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
                     <button
                         type="button"
@@ -201,8 +202,132 @@ export default function UserReservationCalendar({
                 </div>
             </div>
 
-            {/* Full Google-Calendar-Style Monthly Grid */}
-            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+            {/* Mobile 7-Day Weekly Agenda View */}
+            <div className="sm:hidden space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const nextStart = addDays(mobileWeekStart, -7);
+                                setMobileWeekStart(nextStart);
+                                const [ny, nm] = nextStart.split('-').map(Number);
+                                setViewMonth(new Date(ny, nm - 1, 1));
+                            }}
+                            className="h-8 w-8 rounded-full border border-slate-200 bg-white text-[#0b1c30] flex items-center justify-center font-bold text-base"
+                            aria-label="Previous week"
+                        >
+                            ‹
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMobileWeekStart(todayStr);
+                                goToToday();
+                            }}
+                            className="px-3 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#0b1c30]"
+                        >
+                            Today
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const nextStart = addDays(mobileWeekStart, 7);
+                                setMobileWeekStart(nextStart);
+                                const [ny, nm] = nextStart.split('-').map(Number);
+                                setViewMonth(new Date(ny, nm - 1, 1));
+                            }}
+                            className="h-8 w-8 rounded-full border border-slate-200 bg-white text-[#0b1c30] flex items-center justify-center font-bold text-base"
+                            aria-label="Next week"
+                        >
+                            ›
+                        </button>
+                    </div>
+                    <span className="text-xs font-black text-[#0b1c30]">7-Day Schedule</span>
+                </div>
+
+                <div className="space-y-2.5">
+                    {Array.from({ length: 7 }, (_, i) => addDays(mobileWeekStart, i)).map((dateStr) => {
+                        const dayItems = reservationsByDate[dateStr] || [];
+                        const isToday = dateStr === todayStr;
+                        const isSelected = dateStr === selectedDate;
+                        const isPast = dateStr < todayStr;
+                        const [yy, mm, dd] = dateStr.split('-').map(Number);
+                        const dayLabel = new Date(yy, mm - 1, dd).toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                        });
+
+                        return (
+                            <div
+                                key={dateStr}
+                                onClick={() => setSelectedDate(dateStr)}
+                                className={`rounded-xl border p-3 transition-colors ${
+                                    isSelected
+                                        ? 'border-[#0077CC] bg-[#0077CC]/5'
+                                        : isPast
+                                            ? 'border-slate-100 bg-slate-50/70'
+                                            : 'border-slate-200 bg-white'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-black text-[#0b1c30]">{dayLabel}</span>
+                                        {isToday && (
+                                            <span className="px-1.5 py-0.5 rounded-full bg-[#0077CC] text-white text-[9px] font-extrabold">
+                                                Today
+                                            </span>
+                                        )}
+                                    </div>
+                                    {!isPast && onSelectDateToBook && (
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedDate(dateStr);
+                                                onSelectDateToBook(dateStr);
+                                            }}
+                                            className="px-2.5 py-1 rounded-lg bg-[#0b1c30] text-white text-[10.5px] font-extrabold"
+                                        >
+                                            + Book
+                                        </button>
+                                    )}
+                                </div>
+
+                                {dayItems.length > 0 ? (
+                                    <div className="space-y-1.5">
+                                        {dayItems.map((res) => {
+                                            const facName = res.facility?.name || 'Facility';
+                                            const userName = res.user?.name || 'Reserved';
+                                            return (
+                                                <div
+                                                    key={`m-${dateStr}-${res.id}`}
+                                                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 ${getEventBarClasses(res.status)}`}
+                                                >
+                                                    <span className="truncate">
+                                                        {formatTimeRange(res.start_time, res.end_time)} · {userName} ({facName})
+                                                    </span>
+                                                    <span className="text-[9.5px] uppercase font-extrabold shrink-0 opacity-80">
+                                                        {getStatusLabel(res.status)}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <p className="text-[11px] text-slate-400 font-medium">
+                                        {isPast ? 'No bookings' : 'No bookings yet · Tap + Book'}
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Full Google-Calendar-Style Monthly Grid (Desktop) */}
+            <div className="hidden sm:block border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
                 <div className="grid grid-cols-7 bg-slate-50/80 border-b border-slate-200">
                     {DAYS_OF_WEEK.map((d) => (
                         <div
