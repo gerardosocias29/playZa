@@ -102,6 +102,20 @@ class User extends Authenticatable
 
         $resetAt = $this->booking_ban_reset_at;
 
+        if ($trigger === 'booking') {
+            $windowStart = now()->subMinutes(10);
+            $since = $resetAt && $resetAt->greaterThan($windowStart) ? $resetAt : $windowStart;
+
+            $recentBookings = $this->reservations()
+                ->where('created_at', '>=', $since)
+                ->count();
+
+            if ($recentBookings >= 3) {
+                $this->applyBookingBan('Rapid booking spam (4+ bookings submitted within 10 minutes).');
+                return true;
+            }
+        }
+
         if ($trigger === 'cancellation') {
             $windowStart = now()->subHours(24);
             $since = $resetAt && $resetAt->greaterThan($windowStart) ? $resetAt : $windowStart;

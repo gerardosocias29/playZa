@@ -96,6 +96,15 @@ class ReservationController extends Controller
             ]);
         }
 
+        if ($user && $user->evaluateBookingAbuse('booking')) {
+            $user->refresh();
+            $untilFormatted = $user->booking_banned_until->timezone(config('app.timezone', 'Asia/Manila'))->format('M j, Y g:i A');
+
+            return back()->withErrors([
+                'facility_id' => "Rapid booking spam detected. Your booking privileges have been suspended until {$untilFormatted}.",
+            ]);
+        }
+
         $validated = $request->validate([
             'facility_id' => 'required|exists:facilities,id',
             'reservation_date' => 'required|date|after_or_equal:today',
